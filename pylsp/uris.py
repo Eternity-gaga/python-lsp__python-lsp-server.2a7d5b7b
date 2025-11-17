@@ -69,9 +69,6 @@ def to_fs_path(uri):
         # Other path
         value = path
 
-    if IS_WIN:
-        value = value.replace("/", "\\")
-
     return value
 
 
