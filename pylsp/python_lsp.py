@@ -474,26 +474,6 @@ class PythonLSPServer(MethodDispatcher):
 
         offset = 0
         total_source = ""
-        for cell in notebook_document.cells:
-            cell_uri = cell["document"]
-            cell_document = workspace.get_cell_document(cell_uri)
-
-            num_lines = cell_document.line_count
-
-            data = {
-                "uri": cell_uri,
-                "line_start": offset,
-                "line_end": offset + num_lines - 1,
-                "source": cell_document.source,
-            }
-
-            cell_list.append(data)
-            if offset == 0:
-                total_source = cell_document.source
-            else:
-                total_source += "\n" + cell_document.source
-
-            offset += num_lines
 
         workspace.put_document(random_uri, total_source)
 
