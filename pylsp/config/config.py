@@ -27,20 +27,43 @@ DEFAULT_CONFIG_SOURCES = ["pycodestyle"]
 
 
 class PluginManager(pluggy.PluginManager):
-    def _hookexec(
-        self,
-        hook_name: str,
-        methods: Sequence[HookImpl],
-        kwargs: Mapping[str, object],
-        firstresult: bool,
-    ) -> Union[object, List[object]]:
-        # called from all hookcaller instances.
-        # enable_tracing will set its own wrapping function at self._inner_hookexec
-        try:
-            return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
-        except Exception as e:  # pylint: disable=broad-except
-            log.warning(f"Failed to load hook {hook_name}: {e}", exc_info=True)
-            return []
+    def _hookexec(self, hook_name: str, methods: Sequence[HookImpl], kwargs:
+        Mapping[str, object], firstresult: bool) ->Union[object, List[object]]:
+        """Execute hook implementations for the given hook name.
+    
+        Args:
+            hook_name: Name of the hook being executed
+            methods: Sequence of HookImpl instances to execute
+            kwargs: Mapping of keyword arguments to pass to each implementation
+            firstresult: If True, return first non-None result, otherwise return list of all results
+        
+        Returns:
+            Either the first non-None result (if firstresult=True) or a list of all results
+        """
+        results = []
+        disabled_plugins = getattr(self, 'disabled_plugins', [])
+    
+        for method in methods:
+            # Skip if plugin is disabled
+            if method.plugin in disabled_plugins:
+                continue
+            
+            try:
+                result = method(**kwargs)
+                if result is not None:
+                    if firstresult:
+                        return result
+                    results.append(result)
+            except Exception as e:
+                log.warning(
+                    "Failed to execute hook %s for plugin %s: %s",
+                    hook_name,
+                    method.plugin_name,
+                    e,
+                    exc_info=True
+                )
+    
+        return results[0] if firstresult and results else results
 
 
 class Config:
