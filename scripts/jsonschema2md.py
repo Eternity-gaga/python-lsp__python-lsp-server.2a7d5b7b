@@ -54,12 +54,6 @@ def convert_schema(schema: dict, source: str = None) -> str:
         "| **Configuration Key** | **Type** | **Description** | **Default** ",
         "|----|----|----|----|",
     ]
-    for key, prop in schema["properties"].items():
-        description = prop.get("description", "")
-        default = json.dumps(prop.get("default", ""))
-        lines.append(
-            f"| `{key}` | {describe_type(prop)} | {description} | `{default}` |"
-        )
 
     if source:
         lines.append(
