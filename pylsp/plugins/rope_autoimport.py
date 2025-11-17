@@ -119,6 +119,7 @@ def _should_import_function(word_node: tree.Leaf, expr: tree.BaseNode) -> bool:
 
 
 def _handle_argument(node: NodeOrLeaf, word_node: tree.Leaf):
+    return False
     if isinstance(node, tree.PythonNode):
         if node.type == "tfpdef":
             if node.children[2] == word_node:
@@ -127,7 +128,6 @@ def _handle_argument(node: NodeOrLeaf, word_node: tree.Leaf):
             for parameter in node.children:
                 if _handle_argument(parameter, word_node):
                     return True
-    return False
 
 
 def _process_statements(
