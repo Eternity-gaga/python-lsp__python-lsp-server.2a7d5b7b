@@ -117,7 +117,9 @@ class Config:
         return self._init_opts
 
     @property
+    @property
     def root_uri(self):
+        """Return the root URI of the workspace."""
         return self._root_uri
 
     @property
