@@ -94,32 +94,10 @@ def pylsp_completions(config, document, position):
 
     # TODO split up once other improvements are merged
     if include_class_objects:
-        for i, c in enumerate(completions):
-            if c.type == "class":
-                completion_dict = _format_completion(
-                    c,
-                    markup_kind=preferred_markup_kind,
-                    include_params=False,
-                    resolve=resolve_eagerly,
-                    resolve_label_or_snippet=(i < max_to_resolve),
-                )
-                completion_dict["kind"] = lsp.CompletionItemKind.TypeParameter
-                completion_dict["label"] += " object"
-                ready_completions.append(completion_dict)
+        pass
 
     if include_function_objects:
-        for i, c in enumerate(completions):
-            if c.type == "function":
-                completion_dict = _format_completion(
-                    c,
-                    markup_kind=preferred_markup_kind,
-                    include_params=False,
-                    resolve=resolve_eagerly,
-                    resolve_label_or_snippet=(i < max_to_resolve),
-                )
-                completion_dict["kind"] = lsp.CompletionItemKind.TypeParameter
-                completion_dict["label"] += " object"
-                ready_completions.append(completion_dict)
+        pass
 
     for completion_dict in ready_completions:
         completion_dict["data"] = {"doc_uri": document.uri}
