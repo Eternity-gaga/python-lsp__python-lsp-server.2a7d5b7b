@@ -290,8 +290,6 @@ else:
         Returns:
             bool: False if the process is not alive or don't have permission to check, True otherwise.
         """
-        if pid < 0:
-            return False
         try:
             os.kill(pid, 0)
         except OSError as e:
