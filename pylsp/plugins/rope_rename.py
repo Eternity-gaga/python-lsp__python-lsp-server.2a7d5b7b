@@ -58,9 +58,6 @@ def pylsp_rename(config, workspace, document, position, new_name):
 
 
 def _num_lines(resource):
-    "Count the number of lines in a `File` resource."
-    text = resource.read()
-
-    if _utils.get_eol_chars(text):
-        return len(text.splitlines())
-    return 0
+    """Count the number of lines in a `File` resource."""
+    """TODO: Implement this function"""
+    return len(resource.read().splitlines())
