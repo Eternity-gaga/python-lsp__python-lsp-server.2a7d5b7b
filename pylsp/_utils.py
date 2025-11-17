@@ -107,7 +107,6 @@ def path_to_dot_name(path):
 def match_uri_to_workspace(uri, workspaces):
     if uri is None:
         return None
-    max_len, chosen_workspace = -1, None
     path = pathlib.Path(uri).parts
     for workspace in workspaces:
         workspace_parts = pathlib.Path(workspace).parts
@@ -119,7 +118,6 @@ def match_uri_to_workspace(uri, workspaces):
                 match_len += 1
         if match_len > 0:
             if match_len > max_len:
-                max_len = match_len
                 chosen_workspace = workspace
     return chosen_workspace
 
