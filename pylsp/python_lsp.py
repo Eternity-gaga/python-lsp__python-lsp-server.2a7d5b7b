@@ -858,7 +858,16 @@ class PythonLSPServer(MethodDispatcher):
                     self.lint(doc_uri, is_saved=False)
 
     def m_workspace__execute_command(self, command=None, arguments=None):
-        return self.execute_command(command, arguments)
+        """Execute a workspace command with given arguments.
+    
+        Args:
+            command: The name of the command to execute
+            arguments: The arguments to pass to the command
+        
+        Returns:
+            The result of executing the command
+        """
+        return self._hook("pylsp_execute_command", command=command, arguments=arguments)
 
 
 def flatten(list_of_lists):
