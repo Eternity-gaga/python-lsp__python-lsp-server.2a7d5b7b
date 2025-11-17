@@ -125,7 +125,17 @@ def match_uri_to_workspace(uri, workspaces):
 
 
 def list_to_string(value):
-    return ",".join(value) if isinstance(value, list) else value
+    """Convert a list to a comma-separated string representation.
+    
+    Args:
+        value: The list to convert to string. Can be None or empty.
+    
+    Returns:
+        str: String representation of the list, or empty string if input is None/empty.
+    """
+    if not value:
+        return ""
+    return ", ".join(str(item) for item in value)
 
 
 def merge_dicts(dict_a, dict_b):
