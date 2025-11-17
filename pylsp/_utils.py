@@ -32,23 +32,22 @@ def debounce(interval_s, keyed_by=None):
 
         @functools.wraps(func)
         def debounced(*args, **kwargs):
-            sig = inspect.signature(func)
-            call_args = sig.bind(*args, **kwargs)
-            key = call_args.arguments[keyed_by] if keyed_by else None
-
-            def run():
-                with lock:
-                    del timers[key]
-                return func(*args, **kwargs)
-
+            """TODO: Implement this function"""
+            # Generate a key if keyed_by is specified, otherwise use a default key
+            key = str(kwargs.get(keyed_by)) if keyed_by is not None else "__default__"
+    
             with lock:
-                old_timer = timers.get(key)
-                if old_timer:
-                    old_timer.cancel()
-
-                timer = threading.Timer(interval_s, run)
-                timers[key] = timer
+                # Cancel existing timer for this key if it exists
+                if key in timers:
+                    timers[key].cancel()
+        
+                # Create and start a new timer
+                timer = threading.Timer(interval_s, func, args=args, kwargs=kwargs)
+                timer.daemon = True
                 timer.start()
+        
+                # Store the new timer
+                timers[key] = timer
 
         return debounced
 
