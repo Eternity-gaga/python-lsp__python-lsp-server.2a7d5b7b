@@ -43,6 +43,7 @@ class Resolver:
             del self._cache_ttl[time_key]
 
     def time_key(self):
+        """TODO: Implement this function"""
         return int(time() / self._time_to_live)
 
     def get_or_create(self, completion: Completion):
