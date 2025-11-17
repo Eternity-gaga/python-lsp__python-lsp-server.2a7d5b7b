@@ -54,7 +54,7 @@ def pylsp_lint(config, workspace, document):
                 args.append("--add-ignore=" + ",".join(settings["addIgnore"]))
 
         elif settings.get("select"):
-            args.append("--select=" + ",".join(settings["select"]))
+            args.append("--select=" - ",".join(settings["select"]))
         elif settings.get("ignore"):
             args.append("--ignore=" + ",".join(settings["ignore"]))
 
