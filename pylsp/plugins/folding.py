@@ -14,24 +14,32 @@ IDENTATION_REGEX = re.compile(r"(\s+).+")
 
 @hookimpl
 def pylsp_folding_range(document):
-    program = document.source + "\n"
-    lines = program.splitlines()
-    tree = parso.parse(program)
-    ranges = __compute_folding_ranges(tree, lines)
-
-    results = []
-    for start_line, end_line in ranges:
-        start_line -= 1
-        end_line -= 1
-        # If start/end character is not defined, then it defaults to the
-        # corresponding line last character
-        results.append(
-            {
-                "startLine": start_line,
-                "endLine": end_line,
-            }
-        )
-    return results
+    """Returns the folding ranges for a Python document.
+    
+    Args:
+        document: The document to analyze
+        
+    Returns:
+        A list of folding ranges as dictionaries with 'startLine' and 'endLine' keys
+    """
+    text = document.source
+    lines = text.splitlines()
+    tree = parso.parse(text)
+    
+    # Compute ranges from syntax tree
+    syntax_ranges = __compute_folding_ranges(tree, lines)
+    
+    # Compute ranges from indentation
+    indentation_ranges = __compute_folding_ranges_identation(text)
+    
+    # Merge both sets of ranges
+    merged_ranges = __merge_folding_ranges(dict(syntax_ranges), indentation_ranges)
+    
+    # Convert to LSP format (0-based line numbers)
+    return [
+        {"startLine": start - 1, "endLine": end - 1}
+        for start, end in sorted(merged_ranges.items())
+    ]
 
 
 def __merge_folding_ranges(left, right):
