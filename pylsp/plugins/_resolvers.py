@@ -52,16 +52,6 @@ class Resolver:
             module_parts = completion.full_name.split(".")
             use_cache = module_parts and module_parts[0] in self._cached_modules
 
-        if use_cache:
-            key = self._create_completion_id(completion)
-            if key not in self._cache:
-                if self.time_key() % self._clear_every == 0:
-                    self.clear_outdated()
-
-                self._cache[key] = self.resolve(completion)
-                self._cache_ttl[self.time_key()].add(key)
-            return self._cache[key]
-
         return self.resolve(completion)
 
     def _create_completion_id(self, completion: Completion):
