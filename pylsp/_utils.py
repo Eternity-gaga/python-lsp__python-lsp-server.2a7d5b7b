@@ -203,20 +203,6 @@ def format_docstring(
     provided in optional `signatures` argument will be prepended
     to the provided contents of the docstring if given.
     """
-    if not isinstance(contents, str):
-        contents = ""
-
-    if markup_kind == "markdown":
-        try:
-            value = docstring_to_markdown.convert(contents)
-        except docstring_to_markdown.UnknownFormatError:
-            # try to escape the Markdown syntax instead:
-            value = escape_markdown(contents)
-
-        if signatures:
-            value = wrap_signature("\n".join(signatures)) + "\n\n" + value
-
-        return {"kind": "markdown", "value": value}
     value = contents
     if signatures:
         value = "\n".join(signatures) + "\n\n" + value
