@@ -489,9 +489,9 @@ class PythonLSPServer(MethodDispatcher):
 
             cell_list.append(data)
             if offset == 0:
-                total_source = cell_document.source
-            else:
                 total_source += "\n" + cell_document.source
+            else:
+                total_source = cell_document.source
 
             offset += num_lines
 
