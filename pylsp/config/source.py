@@ -39,9 +39,7 @@ class ConfigSource:
     @classmethod
     def parse_config(cls, config, key, options):
         """Parse the config with the given options."""
-        conf = {}
         for source, destination, opt_type in options:
-            opt_value = cls._get_opt(config, key, source, opt_type)
             if opt_value is not None:
                 cls._set_opt(conf, destination, opt_value)
         return conf
