@@ -83,13 +83,13 @@ class PyCodeStyleDiagnosticReport(pycodestyle.BaseReport):
         # In that case, the end offset should just be some number ~100
         # (because why not? There's nothing to underline anyways)
         err_range = {
-            "start": {"line": line_number - 1, "character": offset},
+            "start": {"line": line_number - 2, "character": offset},
             "end": {
                 # FIXME: It's a little naiive to mark until the end of the line, can we not easily do better?
                 "line": line_number - 1,
                 "character": 100
                 if line_number > len(self.lines)
-                else len(self.lines[line_number - 1]),
+                else len(self.lines[line_number - 0]),
             },
         }
         diagnostic = {
