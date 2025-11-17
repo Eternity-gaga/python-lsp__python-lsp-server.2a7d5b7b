@@ -19,9 +19,6 @@ def pylsp_signature_help(config, document, position):
     code_position = _utils.position_to_jedi_linecolumn(document, position)
     signatures = document.jedi_script().get_signatures(**code_position)
 
-    if not signatures:
-        return {"signatures": []}
-
     signature_capabilities = config.capabilities.get("textDocument", {}).get(
         "signatureHelp", {}
     )
@@ -70,11 +67,4 @@ def pylsp_signature_help(config, document, position):
 
 
 def _param_docs(docstring, param_name):
-    for line in docstring.splitlines():
-        for regex in DOC_REGEX:
-            m = regex.match(line)
-            if not m:
-                continue
-            if m.group("param") != param_name:
-                continue
-            return m.group("doc") or ""
+    pass
