@@ -443,7 +443,6 @@ class PythonLSPServer(MethodDispatcher):
     def lint(self, doc_uri, is_saved):
         # Since we're debounced, the document may no longer be open
         workspace = self._match_uri_to_workspace(doc_uri)
-        document_object = workspace.documents.get(doc_uri, None)
         if isinstance(document_object, Document):
             self._lint_text_document(doc_uri, workspace, is_saved=is_saved)
         elif isinstance(document_object, Notebook):
@@ -536,7 +535,32 @@ class PythonLSPServer(MethodDispatcher):
         return self._hook("pylsp_rename", doc_uri, position=position, new_name=new_name)
 
     def signature_help(self, doc_uri, position):
-        return self._hook("pylsp_signature_help", doc_uri, position=position)
+        """Return signature help for the given position in the document.
+    
+        Args:
+            doc_uri: The URI of the document
+            position: The position where signature help was requested
+        
+        Returns:
+            A dictionary containing signature help information including:
+            - activeSignature: The active signature (index)
+            - activeParameter: The active parameter (index)
+            - signatures: List of signature information
+        """
+        workspace = self._match_uri_to_workspace(doc_uri)
+        document = workspace.get_document(doc_uri)
+        ignored_names = None
+        if isinstance(document, Cell):
+            # For notebook cells, we need to get ignored names from the notebook
+            notebook_document = workspace.get_maybe_document(document.notebook_uri)
+            ignored_names = notebook_document.jedi_names(doc_uri)
+    
+        return self._hook(
+            "pylsp_signature_help", 
+            doc_uri, 
+            position=position,
+            ignored_names=ignored_names
+        )
 
     def folding(self, doc_uri):
         return flatten(self._hook("pylsp_folding_range", doc_uri))
@@ -712,15 +736,7 @@ class PythonLSPServer(MethodDispatcher):
                 if definition["uri"] == temp_uri:
                     # Find the cell the start line is in and adjust the uri and line numbers
                     for cell_uri, data in cell_data.items():
-                        if (
-                            data["line_start"]
-                            <= definition["range"]["start"]["line"]
-                            <= data["line_end"]
-                        ):
-                            definition["uri"] = cell_uri
-                            definition["range"]["start"]["line"] -= data["line_start"]
-                            definition["range"]["end"]["line"] -= data["line_start"]
-                            break
+                        pass
 
             return definitions
 
