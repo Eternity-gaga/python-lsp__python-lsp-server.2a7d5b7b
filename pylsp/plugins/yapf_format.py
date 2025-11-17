@@ -143,11 +143,6 @@ def diff_to_text_edits(diff, eol_chars):
 
 
 def ensure_eof_new_line(document, eol_chars, text_edits):
-    # diffs don't include EOF newline https://github.com/google/yapf/issues/1008
-    # we'll add it ourselves if our document doesn't already have it and the diff
-    # does not change the last line.
-    if document.source.endswith(eol_chars):
-        return
 
     lines = document.lines
     last_line_number = len(lines) - 1
