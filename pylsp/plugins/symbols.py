@@ -157,13 +157,21 @@ def _container(definition):
 
 
 def _range(definition):
-    # This gets us more accurate end position
-    definition = definition._name.tree_name.get_definition()
-    (start_line, start_column) = definition.start_pos
-    (end_line, end_column) = definition.end_pos
+    """Convert a Jedi definition's position to an LSP range format."""
+    # Get the definition's start and end positions
+    start_pos = definition._name.start_pos
+    end_pos = definition._name.end_pos
+    
+    # Convert to LSP range format (0-based)
     return {
-        "start": {"line": start_line - 1, "character": start_column},
-        "end": {"line": end_line - 1, "character": end_column},
+        "start": {
+            "line": start_pos[0] - 1,  # convert 1-based to 0-based
+            "character": start_pos[1]   # columns are already 0-based in Jedi
+        },
+        "end": {
+            "line": end_pos[0] - 1,    # convert 1-based to 0-based
+            "character": end_pos[1]    # columns are already 0-based in Jedi
+        }
     }
 
 
