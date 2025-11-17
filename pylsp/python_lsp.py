@@ -386,9 +386,8 @@ class PythonLSPServer(MethodDispatcher):
         self._hook("pylsp_initialized")
 
     def code_actions(self, doc_uri: str, range: Dict, context: Dict):
-        return flatten(
-            self._hook("pylsp_code_actions", doc_uri, range=range, context=context)
-        )
+        """Return code actions for a given range in a document."""
+        return flatten(self._hook("pylsp_code_actions", doc_uri, range=range, context=context))
 
     def code_lens(self, doc_uri):
         return flatten(self._hook("pylsp_code_lens", doc_uri))
