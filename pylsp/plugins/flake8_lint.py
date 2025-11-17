@@ -187,45 +187,47 @@ def parse_stdout(source, stdout):
     Returns:
         A list of dictionaries.
     """
-
-    document_lines = source.splitlines(True)
     diagnostics = []
     lines = stdout.splitlines()
-    for raw_line in lines:
-        parsed_line = re.match(r"(.*):(\d*):(\d*): (\w*) (.*)", raw_line)
-        if not parsed_line:
-            log.debug("Flake8 output parser can't parse line '%s'", raw_line)
-            continue
+    pattern = re.compile(r'^stdin:(\d+):(\d+):\s([FEW]\d+)\s(.*)$')
 
-        parsed_line = parsed_line.groups()
-        if len(parsed_line) != 5:
-            log.debug("Flake8 output parser can't parse line '%s'", raw_line)
+    for line in lines:
+        if not line.strip():
             continue
-
-        _, line, character, code, msg = parsed_line
-        line = int(line) - 1
-        character = int(character) - 1
-        # show also the code in message
-        msg = code + " " + msg
-        severity = lsp.DiagnosticSeverity.Warning
-        if code == "E999" or code[0] == "F":
+            
+        match = pattern.match(line)
+        if not match:
+            continue
+            
+        line_num = int(match.group(1)) - 1  # LSP uses 0-based
+        col_num = int(match.group(2)) - 1   # LSP uses 0-based
+        code = match.group(3)
+        message = match.group(4).strip()
+        
+        # Determine severity
+        if code.startswith('E') or code.startswith('F'):
             severity = lsp.DiagnosticSeverity.Error
+        elif code.startswith('W'):
+            severity = lsp.DiagnosticSeverity.Warning
+        else:
+            severity = lsp.DiagnosticSeverity.Information
+            
         diagnostic = {
-            "source": "flake8",
-            "code": code,
-            "range": {
-                "start": {"line": line, "character": character},
-                "end": {
-                    "line": line,
-                    # no way to determine the column
-                    "character": len(document_lines[line]),
+            'source': 'flake8',
+            'code': code,
+            'range': {
+                'start': {
+                    'line': line_num,
+                    'character': col_num,
+                },
+                'end': {
+                    'line': line_num,
+                    'character': col_num + 1,  # Highlight the single character
                 },
             },
-            "message": msg,
-            "severity": severity,
+            'message': message,
+            'severity': severity,
         }
-        if code in UNNECESSITY_CODES:
-            diagnostic["tags"] = [lsp.DiagnosticTag.Unnecessary]
         diagnostics.append(diagnostic)
 
     return diagnostics
