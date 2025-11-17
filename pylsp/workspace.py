@@ -86,19 +86,6 @@ class Workspace:
     def _rope_project_builder(self, rope_config):
         # pylint: disable=import-outside-toplevel
         from rope.base.project import Project
-
-        # TODO: we could keep track of dirty files and validate only those
-        if self.__rope is None or self.__rope_config != rope_config:
-            rope_folder = rope_config.get("ropeFolder")
-            if rope_folder:
-                self.__rope = Project(self._root_path, ropefolder=rope_folder)
-            else:
-                self.__rope = Project(self._root_path)
-            self.__rope.prefs.set(
-                "extension_modules", rope_config.get("extensionModules", [])
-            )
-            self.__rope.prefs.set("ignore_syntax_errors", True)
-            self.__rope.prefs.set("ignore_bad_imports", True)
         self.__rope.validate()
         return self.__rope
 
@@ -349,10 +336,11 @@ class Workspace:
         ]
 
     def _create_document(self, doc_uri, source=None, version=None):
+        """Create a new document for the given URI, source and version."""
         path = uris.to_fs_path(doc_uri)
         return Document(
             doc_uri,
-            self,
+            self._workspace,
             source=source,
             version=version,
             extra_sys_path=self.source_roots(path),
@@ -525,9 +513,6 @@ class Document:
         env_vars = None
 
         if self._config:
-            jedi_settings = self._config.plugin_settings(
-                "jedi", document_path=self.path
-            )
             jedi.settings.auto_import_modules = jedi_settings.get(
                 "auto_import_modules", DEFAULT_AUTO_IMPORT_MODULES
             )
@@ -536,14 +521,12 @@ class Document:
             # On systems, where it is expected, expand the home directory.
             if environment_path and os.name != "nt":
                 environment_path = os.path.expanduser(environment_path)
-
-            extra_paths = jedi_settings.get("extra_paths") or []
             env_vars = jedi_settings.get("env_vars")
 
         # Drop PYTHONPATH from env_vars before creating the environment because that makes
         # Jedi throw an error.
         if env_vars is None:
-            env_vars = os.environ.copy()
+            pass
         env_vars.pop("PYTHONPATH", None)
 
         environment = (
@@ -552,18 +535,10 @@ class Document:
             else None
         )
         sys_path = self.sys_path(environment_path, env_vars=env_vars) + extra_paths
-        project_path = self._workspace.root_path
 
         # Extend sys_path with document's path if requested
         if use_document_path:
             sys_path += [os.path.normpath(os.path.dirname(self.path))]
-
-        kwargs = {
-            "code": self.source,
-            "path": self.path,
-            "environment": environment,
-            "project": jedi.Project(path=project_path, sys_path=sys_path),
-        }
 
         if position:
             # Deprecated by Jedi to use in Script() constructor
