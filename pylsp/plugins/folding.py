@@ -151,30 +151,23 @@ def __handle_flow_nodes(node, end_line, stack):
 
 
 def __compute_start_end_lines(node, stack):
+    """TODO: Implement this function"""
     start_line, _ = node.start_pos
     end_line, _ = node.end_pos
-    modified = False
+    
+    # Handle flow control nodes
     end_line, from_keyword, node, stack = __handle_flow_nodes(node, end_line, stack)
-
-    last_leaf = node.get_last_leaf()
-    last_newline = isinstance(last_leaf, tree_nodes.Newline)
-    last_operator = isinstance(last_leaf, tree_nodes.Operator)
-    node_is_operator = isinstance(node, tree_nodes.Operator)
-    last_operator = last_operator or not node_is_operator
-
-    end_line -= 1
-
-    if isinstance(node.parent, tree_nodes.PythonNode) and not from_keyword:
-        kind = node.type
-        if kind in {"suite", "atom", "atom_expr", "arglist"}:
-            if len(stack) > 0:
-                next_node = stack[0]
-                next_line, _ = next_node.start_pos
-                if next_line > end_line:
-                    end_line += 1
-                    modified = True
-    if not last_newline and not modified and not last_operator:
-        end_line += 1
+    
+    # For keyword nodes that aren't flow control, we might need to adjust
+    if isinstance(node, tree_nodes.Keyword) and not from_keyword:
+        if node.value in {"def", "class"}:
+            # For def/class, the folding should start at the keyword line
+            # and include the entire suite
+            if len(stack) > 0 and isinstance(stack[0], tree_nodes.PythonNode):
+                suite_node = stack[0]
+                _, suite_end_line = suite_node.end_pos
+                end_line = suite_end_line
+    
     return start_line, end_line, stack
 
 
