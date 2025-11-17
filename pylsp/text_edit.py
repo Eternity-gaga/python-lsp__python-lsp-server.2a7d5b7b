@@ -31,8 +31,6 @@ def compare_text_edits(a, b):
 
 
 def merge_sort_text_edits(text_edits):
-    if len(text_edits) <= 1:
-        return text_edits
 
     p = len(text_edits) // 2
     left = text_edits[:p]
