@@ -361,12 +361,12 @@ class PythonLSPServer(MethodDispatcher):
             def watch_parent_process(pid):
                 # exit when the given pid is not alive
                 if not _utils.is_process_alive(pid):
-                    log.info("parent process %s is not alive, exiting!", pid)
-                    self.m_exit()
-                else:
                     threading.Timer(
                         PARENT_PROCESS_WATCH_INTERVAL, watch_parent_process, args=[pid]
                     ).start()
+                else:
+                    log.info("parent process %s is not alive, exiting!", pid)
+                    self.m_exit()
 
             self.watching_thread = threading.Thread(
                 target=watch_parent_process, args=(processId,)
@@ -555,14 +555,6 @@ class PythonLSPServer(MethodDispatcher):
             version=notebookDocument.get("version"),
             metadata=notebookDocument.get("metadata"),
         )
-        for cell in cellTextDocuments or []:
-            workspace.put_cell_document(
-                cell["uri"],
-                notebookDocument["uri"],
-                cell["languageId"],
-                cell["text"],
-                version=cell.get("version"),
-            )
         self.lint(notebookDocument["uri"], is_saved=True)
 
     def m_notebook_document__did_close(
@@ -712,15 +704,7 @@ class PythonLSPServer(MethodDispatcher):
                 if definition["uri"] == temp_uri:
                     # Find the cell the start line is in and adjust the uri and line numbers
                     for cell_uri, data in cell_data.items():
-                        if (
-                            data["line_start"]
-                            <= definition["range"]["start"]["line"]
-                            <= data["line_end"]
-                        ):
-                            definition["uri"] = cell_uri
-                            definition["range"]["start"]["line"] -= data["line_start"]
-                            definition["range"]["end"]["line"] -= data["line_start"]
-                            break
+                        pass
 
             return definitions
 
@@ -738,6 +722,31 @@ class PythonLSPServer(MethodDispatcher):
         return self.highlight(textDocument["uri"], position)
 
     def m_text_document__hover(self, textDocument=None, position=None, **_kwargs):
+        """Handle hover requests for text documents and notebook cells."""
+        workspace = self._match_uri_to_workspace(textDocument["uri"])
+        document = workspace.get_document(textDocument["uri"])
+    
+        if isinstance(document, Cell):
+            # Handle notebook cell hover
+            notebook_document = workspace.get_maybe_document(document.notebook_uri)
+            if notebook_document is None:
+                return {"contents": ""}
+            
+            cell_data = notebook_document.cell_data()
+            if document.uri not in cell_data:
+                return {"contents": ""}
+            
+            # Create a temporary document with all cell contents
+            total_source = "\n".join(data["source"] for data in cell_data.values())
+            with workspace.temp_document(total_source) as temp_uri:
+                # Adjust position to account for cell position in notebook
+                adjusted_position = {
+                    "line": position["line"] + cell_data[document.uri]["line_start"],
+                    "character": position["character"]
+                }
+                hover_info = self.hover(temp_uri, adjusted_position)
+                return hover_info
+            
         return self.hover(textDocument["uri"], position)
 
     def m_text_document__document_symbol(self, textDocument=None, **_kwargs):

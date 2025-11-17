@@ -146,8 +146,6 @@ class Workspace:
 
     @contextmanager
     def temp_document(self, source, path=None):
-        if path is None:
-            path = self.root_path
         uri = uris.from_fs_path(os.path.join(path, str(uuid.uuid4())))
         try:
             self.put_document(uri, source)
@@ -306,7 +304,7 @@ class Workspace:
         if message:
             value["message"] = message
         if percentage:
-            value["percentage"] = percentage
+            pass
 
         self._endpoint.notify(
             self.M_PROGRESS,
@@ -466,8 +464,6 @@ class Document:
             self._source = self.source + text
             return
 
-        new = io.StringIO()
-
         # Iterate over the existing document until we hit the edit range,
         # at which point we write the new text, then loop until we hit
         # the end of the range and continue writing.
@@ -554,10 +550,6 @@ class Document:
         sys_path = self.sys_path(environment_path, env_vars=env_vars) + extra_paths
         project_path = self._workspace.root_path
 
-        # Extend sys_path with document's path if requested
-        if use_document_path:
-            sys_path += [os.path.normpath(os.path.dirname(self.path))]
-
         kwargs = {
             "code": self.source,
             "path": self.path,
@@ -641,13 +633,8 @@ class Notebook:
         return cell_data
 
     @lock
-    def jedi_names(
-        self,
-        up_to_cell_uri: Optional[str] = None,
-        all_scopes=False,
-        definitions=True,
-        references=False,
-    ):
+    def jedi_names(self, up_to_cell_uri: Optional[str]=None, all_scopes=False,
+        definitions=True, references=False):
         """
         Get the names in the notebook up to a certain cell.
 
@@ -656,14 +643,21 @@ class Notebook:
         up_to_cell_uri: str, optional
             The cell uri to stop at. If None, all cells are considered.
         """
-        names = set()
+        names = []
         for cell in self.cells:
             cell_uri = cell["document"]
-            cell_document = self.workspace.get_cell_document(cell_uri)
-            names.update(cell_document.jedi_names(all_scopes, definitions, references))
-            if cell_uri == up_to_cell_uri:
+            cell_doc = self.workspace.get_cell_document(cell_uri)
+            if cell_doc:
+                names.extend(
+                    cell_doc.jedi_names(
+                        all_scopes=all_scopes,
+                        definitions=definitions,
+                        references=references
+                    )
+                )
+            if up_to_cell_uri and cell_uri == up_to_cell_uri:
                 break
-        return set(name.name for name in names)
+        return names
 
 
 class Cell(Document):
