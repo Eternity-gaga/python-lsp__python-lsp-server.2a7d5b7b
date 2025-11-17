@@ -53,15 +53,13 @@ def __empty_identation_stack(
     return folding_ranges
 
 
-def __match_identation_stack(
-    identation_stack, level, level_limits, folding_ranges, current_line
-):
-    upper_level = identation_stack.pop(0)
-    while upper_level >= level:
+def __match_identation_stack(identation_stack, level, level_limits,
+    folding_ranges, current_line):
+    """TODO: Implement this function"""
+    while identation_stack and identation_stack[0] > level:
+        upper_level = identation_stack.pop(0)
         level_start = level_limits.pop(upper_level)
         folding_ranges.append((level_start, current_line))
-        upper_level = identation_stack.pop(0)
-    identation_stack.insert(0, upper_level)
     return identation_stack, folding_ranges
 
 
