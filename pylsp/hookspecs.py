@@ -12,6 +12,7 @@ def pylsp_code_actions(config, workspace, document, range, context):
 
 @hookspec
 def pylsp_code_lens(config, workspace, document):
+    """TODO: Implement this function"""
     pass
 
 
