@@ -238,7 +238,6 @@ def build_args_stdio(settings):
     :return: arguments to path to pylint
     :rtype: list
     """
-    pylint_args = settings.get("args")
     if pylint_args is None:
         return []
     return pylint_args
