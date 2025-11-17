@@ -95,10 +95,13 @@ def pylsp_completions(config, workspace, document, position):
 @hookimpl
 def pylsp_completion_item_resolve(config, completion_item, document):
     """Resolve formatted completion for given non-resolved completion"""
-    shared_data = document.shared_data["LAST_ROPE_COMPLETIONS"].get(
-        completion_item["label"]
-    )
+    shared_data = document.shared_data.get("LAST_ROPE_COMPLETIONS", {})
+    completion_data = shared_data.get(completion_item["label"])
+    if not completion_data:
+        return completion_item
 
+    _, data = completion_data
+    
     completion_capabilities = config.capabilities.get("textDocument", {}).get(
         "completion", {}
     )
@@ -106,10 +109,7 @@ def pylsp_completion_item_resolve(config, completion_item, document):
     supported_markup_kinds = item_capabilities.get("documentationFormat", ["markdown"])
     preferred_markup_kind = _utils.choose_markup_kind(supported_markup_kinds)
 
-    if shared_data:
-        completion, data = shared_data
-        return _resolve_completion(completion, data, preferred_markup_kind)
-    return completion_item
+    return _resolve_completion(completion_item, data, preferred_markup_kind)
 
 
 def _sort_text(definition):
