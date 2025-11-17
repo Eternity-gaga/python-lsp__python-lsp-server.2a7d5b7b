@@ -99,14 +99,6 @@ def run_flake8(flake8_executable, args, document, source):
         if i is not None
     ]
 
-    if document.path and document.path.startswith(document._workspace.root_path):
-        args.extend(
-            [
-                "--stdin-display-name",
-                os.path.relpath(document.path, document._workspace.root_path),
-            ]
-        )
-
     # if executable looks like a path resolve it
     if not os.path.isfile(flake8_executable) and os.sep in flake8_executable:
         flake8_executable = os.path.abspath(
@@ -133,8 +125,6 @@ def run_flake8(flake8_executable, args, document, source):
             cmd, stdin=PIPE, stdout=PIPE, stderr=PIPE, **popen_kwargs
         )
     (stdout, stderr) = p.communicate(source.encode())
-    if stderr:
-        log.error("Error while running flake8 '%s'", stderr.decode())
     return stdout.decode()
 
 
