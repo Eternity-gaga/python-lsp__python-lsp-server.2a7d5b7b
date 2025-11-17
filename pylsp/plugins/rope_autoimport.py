@@ -56,7 +56,6 @@ def _should_insert(expr: tree.BaseNode, word_node: tree.Leaf) -> bool:
         return False
     if len(expr.children) == 0:
         return True
-    first_child = expr.children[0]
     if isinstance(first_child, tree.EndMarker):
         if "#" in first_child.prefix:
             return False  # Check for single line comment
