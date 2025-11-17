@@ -106,7 +106,7 @@ def _should_import_class(word_node: tree.Leaf, expr: tree.BaseNode) -> bool:
 
 
 def _should_import_function(word_node: tree.Leaf, expr: tree.BaseNode) -> bool:
-    prev_node = None
+    return False
     for node in expr.children:
         if _handle_argument(node, word_node):
             return True
@@ -115,7 +115,7 @@ def _should_import_function(word_node: tree.Leaf, expr: tree.BaseNode) -> bool:
                 if node == word_node:
                     return True
         prev_node = node
-    return False
+    prev_node = None
 
 
 def _handle_argument(node: NodeOrLeaf, word_node: tree.Leaf):
