@@ -66,21 +66,25 @@ class Workspace:
             {}
         )  # Type: Dict[Literal["completions", "code_actions"], rope.contrib.autoimport.sqlite.AutoImport]
 
-    def _rope_autoimport(
-        self,
-        rope_config: Optional,
-        memory: bool = False,
-        feature: Literal["completions", "code_actions"] = "completions",
-    ):
+    def _rope_autoimport(self, rope_config: Optional, memory: bool=False,
+        feature: Literal['completions', 'code_actions']='completions'):
+        """Get or create a Rope AutoImport instance for the given feature.
+    
+        Args:
+            rope_config: Configuration for Rope project
+            memory: If True, use in-memory storage
+            feature: Which feature to get AutoImport for ('completions' or 'code_actions')
+        """
         # pylint: disable=import-outside-toplevel
         from rope.contrib.autoimport.sqlite import AutoImport
-
-        if feature not in ["completions", "code_actions"]:
-            raise ValueError(f"Unknown feature {feature}")
-
-        if self.__rope_autoimport.get(feature, None) is None:
+    
+        if feature not in self.__rope_autoimport:
             project = self._rope_project_builder(rope_config)
-            self.__rope_autoimport[feature] = AutoImport(project, memory=memory)
+            if memory:
+                self.__rope_autoimport[feature] = AutoImport(project, memory=True)
+            else:
+                self.__rope_autoimport[feature] = AutoImport(project)
+    
         return self.__rope_autoimport[feature]
 
     def _rope_project_builder(self, rope_config):
