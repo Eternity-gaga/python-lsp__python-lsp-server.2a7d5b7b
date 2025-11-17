@@ -81,15 +81,6 @@ def start_tcp_lang_server(bind_addr, port, check_parent_process, handler_class):
     )
     server.allow_reuse_address = True
 
-    try:
-        server.server_bind()
-        server.server_activate()
-        log.info("Serving %s on (%s, %s)", handler_class.__name__, bind_addr, port)
-        server.serve_forever()
-    finally:
-        log.info("Shutting down")
-        server.server_close()
-
 
 def start_io_lang_server(rfile, wfile, check_parent_process, handler_class):
     if not issubclass(handler_class, PythonLSPServer):
