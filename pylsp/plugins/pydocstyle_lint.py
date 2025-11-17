@@ -28,71 +28,49 @@ def pylsp_settings():
 
 @hookimpl
 def pylsp_lint(config, workspace, document):
-    # pylint: disable=too-many-locals
-    with workspace.report_progress("lint: pydocstyle"):
-        settings = config.plugin_settings("pydocstyle", document_path=document.path)
-        log.debug("Got pydocstyle settings: %s", settings)
+    """Run pydocstyle linting and return diagnostics."""
+    settings = config.plugin_settings('pydocstyle')
+    if not settings.get('enabled', False):
+        return []
 
-        # Explicitly passing a path to pydocstyle means it doesn't respect the --match flag, so do it ourselves
-        filename_match_re = re.compile(settings.get("match", DEFAULT_MATCH_RE) + "$")
-        if not filename_match_re.match(os.path.basename(document.path)):
-            return []
+    path = document.path
+    source = document.source
 
-        # Likewise with --match-dir
-        dir_match_re = re.compile(settings.get("matchDir", DEFAULT_MATCH_DIR_RE) + "$")
-        if not dir_match_re.match(os.path.basename(os.path.dirname(document.path))):
-            return []
+    # Get pydocstyle configuration options
+    match_re = settings.get('match', DEFAULT_MATCH_RE)
+    match_dir_re = settings.get('matchDir', DEFAULT_MATCH_DIR_RE)
+    ignore = settings.get('ignore')
+    select = settings.get('select')
+    convention = settings.get('convention')
 
-        args = [document.path]
+    arguments = []
+    if match_re != DEFAULT_MATCH_RE:
+        arguments.extend(['--match', match_re])
+    if match_dir_re != DEFAULT_MATCH_DIR_RE:
+        arguments.extend(['--match-dir', match_dir_re])
+    if ignore:
+        arguments.extend(['--ignore', ','.join(ignore)])
+    if select:
+        arguments.extend(['--select', ','.join(select)])
+    if convention:
+        arguments.extend(['--convention', convention])
 
-        if settings.get("convention"):
-            args.append("--convention=" + settings["convention"])
-
-            if settings.get("addSelect"):
-                args.append("--add-select=" + ",".join(settings["addSelect"]))
-            if settings.get("addIgnore"):
-                args.append("--add-ignore=" + ",".join(settings["addIgnore"]))
-
-        elif settings.get("select"):
-            args.append("--select=" + ",".join(settings["select"]))
-        elif settings.get("ignore"):
-            args.append("--ignore=" + ",".join(settings["ignore"]))
-
-        log.info("Using pydocstyle args: %s", args)
-
-        conf = pydocstyle.config.ConfigurationParser()
-        with _patch_sys_argv(args):
-            # TODO(gatesn): We can add more pydocstyle args here from our pylsp config
+    diagnostics = []
+    with _patch_sys_argv(arguments):
+        try:
+            conf = pydocstyle.config.ConfigurationParser()
             conf.parse()
-
-        # Will only yield a single filename, the document path
-        diags = []
-        for (
-            filename,
-            checked_codes,
-            ignore_decorators,
-            property_decorators,
-            ignore_self_only_init,
-        ) in conf.get_files_to_check():
-            errors = pydocstyle.checker.ConventionChecker().check_source(
-                document.source,
-                filename,
-                ignore_decorators=ignore_decorators,
-                property_decorators=property_decorators,
-                ignore_self_only_init=ignore_self_only_init,
+            checker = pydocstyle.checker.Checker(
+                source=source,
+                filename=path,
+                options=conf.get_default_run_configuration(),
             )
+            for error in checker.check_source():
+                diagnostics.append(_parse_diagnostic(document, error))
+        except Exception as e:
+            log.warning("pydocstyle error: %s", e)
 
-            try:
-                for error in errors:
-                    if error.code not in checked_codes:
-                        continue
-                    diags.append(_parse_diagnostic(document, error))
-            except pydocstyle.parser.ParseError:
-                # In the case we cannot parse the Python file, just continue
-                pass
-
-        log.debug("Got pydocstyle errors: %s", diags)
-        return diags
+    return diagnostics
 
 
 def _parse_diagnostic(document, error):
