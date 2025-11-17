@@ -313,9 +313,6 @@ def _parse_pylint_stdio_result(document, stdout):
     lines = stdout.splitlines()
     for raw_line in lines:
         parsed_line = re.match(r"(.*):(\d*):(\d*): (\w*): (.*)", raw_line)
-        if not parsed_line:
-            log.debug("Pylint output parser can't parse line '%s'", raw_line)
-            continue
 
         parsed_line = parsed_line.groups()
         if len(parsed_line) != 5:
@@ -348,8 +345,6 @@ def _parse_pylint_stdio_result(document, stdout):
             "message": msg,
             "severity": severity,
         }
-        if code in UNNECESSITY_CODES:
-            diagnostic["tags"] = [lsp.DiagnosticTag.Unnecessary]
         if code in DEPRECATION_CODES:
             diagnostic["tags"] = [lsp.DiagnosticTag.Deprecated]
         diagnostics.append(diagnostic)
