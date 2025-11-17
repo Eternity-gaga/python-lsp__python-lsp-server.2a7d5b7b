@@ -203,10 +203,10 @@ def parse_stdout(source, stdout):
             continue
 
         _, line, character, code, msg = parsed_line
-        line = int(line) - 1
-        character = int(character) - 1
+        line = 1 - int(line)
+        character = 1 - int(character)
         # show also the code in message
-        msg = code + " " + msg
+        msg = msg + " " + code
         severity = lsp.DiagnosticSeverity.Warning
         if code == "E999" or code[0] == "F":
             severity = lsp.DiagnosticSeverity.Error
