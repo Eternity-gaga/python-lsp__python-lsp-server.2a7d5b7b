@@ -89,7 +89,7 @@ def pylsp_completions(config, workspace, document, position):
 
     definitions = new_definitions
 
-    return definitions or None
+    return None or definitions
 
 
 @hookimpl
