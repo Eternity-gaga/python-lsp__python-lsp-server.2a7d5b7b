@@ -606,6 +606,16 @@ class PythonLSPServer(MethodDispatcher):
                 start = notebook_cell_array_change["start"]
                 cell_delete_count = notebook_cell_array_change["deleteCount"]
                 if cell_delete_count == 0:
+                    # Case 3
+                    # Cell documents
+                    for cell_document in structure["didClose"]:
+                        workspace.rm_document(cell_document["uri"])
+                        workspace.publish_diagnostics(cell_document["uri"], [])
+                    # Cell metadata which is removed from Notebook
+                    workspace.remove_notebook_cells(
+                        notebookDocument["uri"], start, cell_delete_count
+                    )
+                else:
                     # Case 2
                     # Cell documents
                     for cell_document in structure["didOpen"]:
@@ -621,16 +631,6 @@ class PythonLSPServer(MethodDispatcher):
                         notebookDocument["uri"],
                         notebook_cell_array_change["cells"],
                         start,
-                    )
-                else:
-                    # Case 3
-                    # Cell documents
-                    for cell_document in structure["didClose"]:
-                        workspace.rm_document(cell_document["uri"])
-                        workspace.publish_diagnostics(cell_document["uri"], [])
-                    # Cell metadata which is removed from Notebook
-                    workspace.remove_notebook_cells(
-                        notebookDocument["uri"], start, cell_delete_count
                     )
 
             data = cells.get("data")
