@@ -7,7 +7,8 @@ from pylsp import hookspec
 
 @hookspec
 def pylsp_code_actions(config, workspace, document, range, context):
-    pass
+    """TODO: Implement this function"""
+    return []
 
 
 @hookspec
