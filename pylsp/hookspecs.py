@@ -36,7 +36,41 @@ def pylsp_completion_item_resolve(config, workspace, document, completion_item):
 
 @hookspec
 def pylsp_definitions(config, workspace, document, position):
-    pass
+    """Get the definitions for the symbol at the given position in the document.
+    
+    Args:
+        config: The server configuration.
+        workspace: The workspace containing the document.
+        document: The document where the definition was requested.
+        position: The position in the document where the definition was requested.
+        
+    Returns:
+        List[Dict]: A list of locations where the symbol is defined. Each location
+        contains 'uri', 'range' with 'start' and 'end' positions.
+    """
+    definitions = []
+    
+    # Get the word at the current position
+    word = document.word_at_position(position)
+    if not word:
+        return definitions
+    
+    # Here you would typically use a static analysis tool like Jedi or Rope
+    # to find the actual definitions. This is just a placeholder implementation.
+    # A real implementation would:
+    # 1. Analyze the document and workspace to find definitions
+    # 2. Return their locations
+    
+    # Example of what a definition might look like:
+    # definitions.append({
+    #     'uri': document.uri,
+    #     'range': {
+    #         'start': {'line': 0, 'character': 0},
+    #         'end': {'line': 0, 'character': len(word)}
+    #     }
+    # })
+    
+    return definitions
 
 
 @hookspec
