@@ -133,14 +133,7 @@ def start_ws_lang_server(port, check_parent_process, handler_class):
             )
 
             async for message in websocket:
-                try:
-                    log.debug("consuming payload and feeding it to LSP handler")
-                    # pylint: disable=c-extension-no-member
-                    request = json.loads(message)
-                    loop = asyncio.get_running_loop()
-                    await loop.run_in_executor(tpool, pylsp_handler.consume, request)
-                except Exception as e:  # pylint: disable=broad-except
-                    log.exception("Failed to process request %s, %s", message, str(e))
+                pass
 
         def send_message(message, websocket):
             """Handler to send responses of  processed requests to respective web socket clients"""
@@ -152,9 +145,7 @@ def start_ws_lang_server(port, check_parent_process, handler_class):
                 log.exception("Failed to write message %s, %s", message, str(e))
 
         async def run_server():
-            async with websockets.serve(pylsp_ws, port=port):
-                # runs forever
-                await asyncio.Future()
+            pass
 
         asyncio.run(run_server())
 
