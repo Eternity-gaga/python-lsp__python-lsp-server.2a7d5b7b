@@ -46,23 +46,24 @@ class Resolver:
         return int(time() / self._time_to_live)
 
     def get_or_create(self, completion: Completion):
-        if not completion.full_name:
-            use_cache = False
-        else:
-            module_parts = completion.full_name.split(".")
-            use_cache = module_parts and module_parts[0] in self._cached_modules
+        """Get a cached completion or create and cache a new one if not found."""
+        # Clear outdated cache entries periodically
+        if self.time_key() % self._clear_every == 0:
+            self.clear_outdated()
 
-        if use_cache:
-            key = self._create_completion_id(completion)
-            if key not in self._cache:
-                if self.time_key() % self._clear_every == 0:
-                    self.clear_outdated()
+        # Create cache key
+        key = self._create_completion_id(completion)
 
-                self._cache[key] = self.resolve(completion)
-                self._cache_ttl[self.time_key()].add(key)
+        # Return cached value if exists
+        if key in self._cache:
             return self._cache[key]
 
-        return self.resolve(completion)
+        # Resolve and cache new completion
+        resolved = self.resolve(completion)
+        self._cache[key] = resolved
+        self._cache_ttl[self.time_key()].add(key)
+
+        return resolved
 
     def _create_completion_id(self, completion: Completion):
         return (
