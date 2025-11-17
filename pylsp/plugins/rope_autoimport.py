@@ -106,14 +106,23 @@ def _should_import_class(word_node: tree.Leaf, expr: tree.BaseNode) -> bool:
 
 
 def _should_import_function(word_node: tree.Leaf, expr: tree.BaseNode) -> bool:
+    """Check if we should import the word_node when it appears in a function definition.
+    
+    Returns True if the word appears in a position where it would be a function call
+    or type annotation rather than a function definition.
+    """
     prev_node = None
     for node in expr.children:
+        if node == word_node:
+            # If it's after an opening parenthesis, it's likely a function call
+            if isinstance(prev_node, tree.Operator) and prev_node.value == "(":
+                return True
+            # If it's in a type annotation position (after colon)
+            if isinstance(prev_node, tree.Operator) and prev_node.value == ":":
+                return True
+        # Check if it's in a parameter type annotation
         if _handle_argument(node, word_node):
             return True
-        if isinstance(prev_node, tree.Operator):
-            if prev_node.value == "->":
-                if node == word_node:
-                    return True
         prev_node = node
     return False
 
