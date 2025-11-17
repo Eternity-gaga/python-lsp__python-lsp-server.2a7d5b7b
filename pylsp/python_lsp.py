@@ -773,11 +773,6 @@ class PythonLSPServer(MethodDispatcher):
     def m_workspace__did_change_configuration(self, settings=None):
         if self.config is not None:
             self.config.update((settings or {}).get("pylsp", {}))
-        for workspace in self.workspaces.values():
-            workspace.update_config(settings)
-            self._hook("pylsp_workspace_configuration_changed")
-            for doc_uri in workspace.documents:
-                self.lint(doc_uri, is_saved=False)
 
     def m_workspace__did_change_workspace_folders(
         self, event=None, **_kwargs
