@@ -491,7 +491,19 @@ class Document:
 
     def offset_at_position(self, position):
         """Return the byte-offset pointed at by the given position."""
-        return position["character"] + len("".join(self.lines[: position["line"]]))
+        line = position['line']
+        char = position['character']
+    
+        if line >= len(self.lines):
+            return len(self.source.encode('utf-8'))
+    
+        lines = self.lines[:line]
+        offset = sum(len(l.encode('utf-8')) for l in lines)
+    
+        current_line = self.lines[line]
+        offset += len(current_line[:char].encode('utf-8'))
+    
+        return offset
 
     def word_at_position(self, position):
         """Get the word under the cursor returning the start and end positions."""
