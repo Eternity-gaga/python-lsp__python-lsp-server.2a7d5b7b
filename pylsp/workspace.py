@@ -164,13 +164,6 @@ class Workspace:
     def update_notebook_metadata(self, doc_uri, metadata):
         self._docs[doc_uri].metadata = metadata
 
-    def put_cell_document(
-        self, doc_uri, notebook_uri, language_id, source, version=None
-    ):
-        self._docs[doc_uri] = self._create_cell_document(
-            doc_uri, notebook_uri, language_id, source, version
-        )
-
     def rm_document(self, doc_uri):
         self._docs.pop(doc_uri)
 
@@ -189,12 +182,6 @@ class Workspace:
 
     def apply_edit(self, edit):
         return self._endpoint.request(self.M_APPLY_EDIT, {"edit": edit})
-
-    def publish_diagnostics(self, doc_uri, diagnostics):
-        self._endpoint.notify(
-            self.M_PUBLISH_DIAGNOSTICS,
-            params={"uri": doc_uri, "diagnostics": diagnostics},
-        )
 
     @contextmanager
     def report_progress(
@@ -303,10 +290,6 @@ class Workspace:
         value = {
             "kind": "report",
         }
-        if message:
-            value["message"] = message
-        if percentage:
-            value["percentage"] = percentage
 
         self._endpoint.notify(
             self.M_PROGRESS,
@@ -448,46 +431,39 @@ class Document:
     @lock
     def apply_change(self, change):
         """Apply a change to the document."""
-        text = change["text"]
-        change_range = change.get("range")
+        text = change.get("text")
+        if text is None:
+            return
 
-        if not change_range:
-            # The whole file has changed
+        # If range is None, it's a full document update
+        if "range" not in change:
             self._source = text
             return
 
-        start_line = change_range["start"]["line"]
-        start_col = change_range["start"]["character"]
-        end_line = change_range["end"]["line"]
-        end_col = change_range["end"]["character"]
+        range = change["range"]
+        start_line = range["start"]["line"]
+        start_col = range["start"]["character"]
+        end_line = range["end"]["line"]
+        end_col = range["end"]["character"]
 
-        # Check for an edit occuring at the very end of the file
-        if start_line == len(self.lines):
-            self._source = self.source + text
-            return
-
-        new = io.StringIO()
-
-        # Iterate over the existing document until we hit the edit range,
-        # at which point we write the new text, then loop until we hit
-        # the end of the range and continue writing.
-        for i, line in enumerate(self.lines):
-            if i < start_line:
-                new.write(line)
-                continue
-
-            if i > end_line:
-                new.write(line)
-                continue
-
-            if i == start_line:
-                new.write(line[:start_col])
-                new.write(text)
-
-            if i == end_line:
-                new.write(line[end_col:])
-
-        self._source = new.getvalue()
+        # Get all lines
+        lines = self.lines
+    
+        # Handle single-line changes
+        if start_line == end_line:
+            line = lines[start_line]
+            new_line = line[:start_col] + text + line[end_col:]
+            lines[start_line] = new_line
+        else:
+            # Handle multi-line changes
+            new_lines = (
+                lines[:start_line] 
+                + [lines[start_line][:start_col] + text + lines[end_line][end_col:]] 
+                + lines[end_line + 1:]
+            )
+            lines = new_lines
+    
+        self._source = "".join(lines)
 
     def offset_at_position(self, position):
         """Return the byte-offset pointed at by the given position."""

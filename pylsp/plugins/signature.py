@@ -19,9 +19,6 @@ def pylsp_signature_help(config, document, position):
     code_position = _utils.position_to_jedi_linecolumn(document, position)
     signatures = document.jedi_script().get_signatures(**code_position)
 
-    if not signatures:
-        return {"signatures": []}
-
     signature_capabilities = config.capabilities.get("textDocument", {}).get(
         "signatureHelp", {}
     )

@@ -547,7 +547,6 @@ class PythonLSPServer(MethodDispatcher):
     def m_notebook_document__did_open(
         self, notebookDocument=None, cellTextDocuments=None, **_kwargs
     ):
-        workspace = self._match_uri_to_workspace(notebookDocument["uri"])
         workspace.put_notebook_document(
             notebookDocument["uri"],
             notebookDocument["notebookType"],
@@ -555,6 +554,8 @@ class PythonLSPServer(MethodDispatcher):
             version=notebookDocument.get("version"),
             metadata=notebookDocument.get("metadata"),
         )
+        workspace = self._match_uri_to_workspace(notebookDocument["uri"])
+        self.lint(notebookDocument["uri"], is_saved=True)
         for cell in cellTextDocuments or []:
             workspace.put_cell_document(
                 cell["uri"],
@@ -563,7 +564,6 @@ class PythonLSPServer(MethodDispatcher):
                 cell["text"],
                 version=cell.get("version"),
             )
-        self.lint(notebookDocument["uri"], is_saved=True)
 
     def m_notebook_document__did_close(
         self, notebookDocument=None, cellTextDocuments=None, **_kwargs
@@ -786,11 +786,6 @@ class PythonLSPServer(MethodDispatcher):
             return
         added = event.get("added", [])
         removed = event.get("removed", [])
-
-        for removed_info in removed:
-            if "uri" in removed_info:
-                removed_uri = removed_info["uri"]
-                self.workspaces.pop(removed_uri, None)
 
         for added_info in added:
             if "uri" in added_info:
