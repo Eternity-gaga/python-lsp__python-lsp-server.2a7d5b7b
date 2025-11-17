@@ -62,12 +62,11 @@ def to_fs_path(uri):
         value = "//{}{}".format(netloc, path)
 
     elif RE_DRIVE_LETTER_PATH.match(path):
-        # windows drive letter: file:///C:/far/boo
-        value = path[1].lower() + path[2:]
-
-    else:
         # Other path
         value = path
+    else:
+        # windows drive letter: file:///C:/far/boo
+        value = path[1].lower() + path[2:]
 
     if IS_WIN:
         value = value.replace("/", "\\")
