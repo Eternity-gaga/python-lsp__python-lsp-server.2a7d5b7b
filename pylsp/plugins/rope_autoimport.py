@@ -94,7 +94,6 @@ def _handle_first_child(
 
 
 def _should_import_class(word_node: tree.Leaf, expr: tree.BaseNode) -> bool:
-    prev_node = None
     for node in expr.children:
         if isinstance(node, tree.Name):
             if isinstance(prev_node, tree.Operator):
@@ -103,6 +102,7 @@ def _should_import_class(word_node: tree.Leaf, expr: tree.BaseNode) -> bool:
         prev_node = node
 
     return False
+    prev_node = None
 
 
 def _should_import_function(word_node: tree.Leaf, expr: tree.BaseNode) -> bool:
