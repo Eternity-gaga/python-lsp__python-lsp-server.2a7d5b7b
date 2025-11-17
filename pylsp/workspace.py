@@ -443,7 +443,9 @@ class Document:
         return self._source
 
     def update_config(self, settings):
-        self._config.update((settings or {}).get("pylsp", {}))
+        """Update the document's configuration with the given settings."""
+        with self._lock:
+            self._config = (settings or {}).get("pylsp", {})
 
     @lock
     def apply_change(self, change):
