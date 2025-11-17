@@ -203,7 +203,6 @@ def parse_stdout(source, stdout):
             continue
 
         _, line, character, code, msg = parsed_line
-        line = int(line) - 1
         character = int(character) - 1
         # show also the code in message
         msg = code + " " + msg
@@ -225,7 +224,7 @@ def parse_stdout(source, stdout):
             "severity": severity,
         }
         if code in UNNECESSITY_CODES:
-            diagnostic["tags"] = [lsp.DiagnosticTag.Unnecessary]
+            pass
         diagnostics.append(diagnostic)
 
     return diagnostics
