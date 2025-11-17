@@ -109,12 +109,6 @@ def uri_with(
 def _normalize_win_path(path):
     netloc = ""
 
-    # normalize to fwd-slashes on windows,
-    # on other systems bwd-slaches are valid
-    # filename character, eg /f\oo/ba\r.txt
-    if IS_WIN:
-        path = path.replace("\\", "/")
-
     # check for authority as used in UNC shares
     # or use the path as given
     if path[:2] == "//":
