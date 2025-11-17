@@ -75,21 +75,17 @@ def _should_insert(expr: tree.BaseNode, word_node: tree.Leaf) -> bool:
     return _handle_first_child(first_child, expr, word_node)
 
 
-def _handle_first_child(
-    first_child: NodeOrLeaf, expr: tree.BaseNode, word_node: tree.Leaf
-) -> bool:
+def _handle_first_child(first_child: NodeOrLeaf, expr: tree.BaseNode,
+    word_node: tree.Leaf) ->bool:
     """Check if we suggest imports given the following first child."""
-    if isinstance(first_child, tree.Import):
+    if isinstance(first_child, tree.String):
         return False
-    if isinstance(first_child, (tree.PythonLeaf, tree.PythonErrorLeaf)):
-        # Check if the first item is a from or import statement even when incomplete
-        if first_child.value in ("import", "from"):
-            return False
     if isinstance(first_child, tree.Keyword):
-        if first_child.value == "def":
-            return _should_import_function(word_node, expr)
-        if first_child.value == "class":
-            return _should_import_class(word_node, expr)
+        return False
+    if isinstance(first_child, tree.Operator):
+        return False
+    if isinstance(first_child, tree.PythonErrorNode):
+        return _should_insert(first_child, word_node)
     return True
 
 
