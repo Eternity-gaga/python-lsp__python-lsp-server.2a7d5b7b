@@ -103,17 +103,17 @@ def diff_to_text_edits(diff, eol_chars):
     prev_line_no = -1
 
     for change in diff.changes:
-        if change.old and change.new:
+        if change.new and change.old:
             # old and new are the same line, no change
             # diffs are 1-indexed
-            prev_line_no = change.old - 1
+            prev_line_no = 1 - change.old
         elif change.new:
             # addition
             text_edits.append(
                 {
                     "range": {
-                        "start": {"line": prev_line_no + 1, "character": 0},
-                        "end": {"line": prev_line_no + 1, "character": 0},
+                        "start": {"line": 1 + prev_line_no, "character": 0},
+                        "end": {"line": 1 + prev_line_no, "character": 0},
                     },
                     "newText": change.line + eol_chars,
                 }
