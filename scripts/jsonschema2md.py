@@ -14,13 +14,20 @@ def describe_array(prop: dict) -> str:
     return extra
 
 
-def describe_number(prop: dict) -> str:
-    extra = []
+def describe_number(prop: dict) ->str:
+    """TODO: Implement this function"""
+    parts = []
     if "minimum" in prop:
-        extra.append(f">= {prop['minimum']}")
+        if "exclusiveMinimum" in prop and prop["exclusiveMinimum"]:
+            parts.append(f"> {prop['minimum']}")
+        else:
+            parts.append(f"≥ {prop['minimum']}")
     if "maximum" in prop:
-        extra.append(f"<= {prop['maximum']}")
-    return ",".join(extra)
+        if "exclusiveMaximum" in prop and prop["exclusiveMaximum"]:
+            parts.append(f"< {prop['maximum']}")
+        else:
+            parts.append(f"≤ {prop['maximum']}")
+    return " ".join(parts)
 
 
 EXTRA_DESCRIPTORS = {
