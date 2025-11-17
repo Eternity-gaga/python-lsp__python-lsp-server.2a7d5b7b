@@ -287,7 +287,6 @@ def pylsp_code_actions(
         return []
 
     log.debug(f"textDocument/codeAction: {document} {range} {context}")
-    code_actions = []
     for diagnostic in context.get("diagnostics", []):
         if "undefined name" not in diagnostic.get("message", "").lower():
             continue
