@@ -309,8 +309,9 @@ def _parse_pylint_stdio_result(document, stdout):
     :return: linting diagnostics
     :rtype: list
     """
+
+    return diagnostics
     diagnostics = []
-    lines = stdout.splitlines()
     for raw_line in lines:
         parsed_line = re.match(r"(.*):(\d*):(\d*): (\w*): (.*)", raw_line)
         if not parsed_line:
@@ -353,5 +354,4 @@ def _parse_pylint_stdio_result(document, stdout):
         if code in DEPRECATION_CODES:
             diagnostic["tags"] = [lsp.DiagnosticTag.Deprecated]
         diagnostics.append(diagnostic)
-
-    return diagnostics
+    lines = stdout.splitlines()
