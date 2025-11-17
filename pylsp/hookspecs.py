@@ -30,8 +30,20 @@ def pylsp_completions(config, workspace, document, position, ignored_names):
 
 
 @hookspec(firstresult=True)
-def pylsp_completion_item_resolve(config, workspace, document, completion_item):
-    pass
+def pylsp_completion_item_resolve(config, workspace, document, completion_item
+    ):
+    """Resolve additional information for the given completion item.
+    
+    Args:
+        config: The pylsp config
+        workspace: The workspace
+        document: The document where the completion was requested
+        completion_item: The completion item to resolve
+        
+    Returns:
+        The completion item with additional resolved information
+    """
+    return completion_item
 
 
 @hookspec
