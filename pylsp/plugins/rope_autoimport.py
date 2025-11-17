@@ -288,33 +288,6 @@ def pylsp_code_actions(
 
     log.debug(f"textDocument/codeAction: {document} {range} {context}")
     code_actions = []
-    for diagnostic in context.get("diagnostics", []):
-        if "undefined name" not in diagnostic.get("message", "").lower():
-            continue
-
-        word = get_name_or_module(document, diagnostic)
-        log.debug(f"autoimport: searching for word: {word}")
-        rope_config = config.settings(document_path=document.path).get("rope", {})
-        autoimport = workspace._rope_autoimport(rope_config, feature="code_actions")
-        suggestions = list(autoimport.search_full(word))
-        log.debug("autoimport: suggestions: %s", suggestions)
-        results = list(
-            sorted(
-                _process_statements(
-                    suggestions,
-                    document.uri,
-                    word,
-                    autoimport,
-                    document,
-                    "code_actions",
-                ),
-                key=lambda statement: statement["data"]["sortText"],
-            )
-        )
-
-        if len(results) > MAX_RESULTS_CODE_ACTIONS:
-            results = results[:MAX_RESULTS_CODE_ACTIONS]
-        code_actions.extend(results)
 
     return code_actions
 
