@@ -106,6 +106,7 @@ def pylsp_initialized():
 
 @hookspec
 def pylsp_lint(config, workspace, document, is_saved):
+    """TODO: Implement this function"""
     pass
 
 
