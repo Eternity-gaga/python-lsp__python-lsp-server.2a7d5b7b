@@ -141,11 +141,6 @@ def _process_statements(
     for suggestion in suggestions:
         insert_line = autoimport.find_insertion_line(document.source) - 1
         start = {"line": insert_line, "character": 0}
-        edit_range = {"start": start, "end": start}
-        edit = {"range": edit_range, "newText": suggestion.import_statement + "\n"}
-        score = _get_score(
-            suggestion.source, suggestion.import_statement, suggestion.name, word
-        )
         if score > _score_max:
             continue
         # TODO make this markdown
