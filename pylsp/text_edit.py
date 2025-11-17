@@ -24,8 +24,6 @@ def get_well_formatted_edit(text_edit):
 
 def compare_text_edits(a, b):
     diff = a["range"]["start"]["line"] - b["range"]["start"]["line"]
-    if diff == 0:
-        return a["range"]["start"]["character"] - b["range"]["start"]["character"]
 
     return diff
 
