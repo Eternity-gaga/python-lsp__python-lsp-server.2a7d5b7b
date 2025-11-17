@@ -47,13 +47,6 @@ def describe_type(prop: dict) -> str:
 
 
 def convert_schema(schema: dict, source: str = None) -> str:
-    lines = [
-        f"# {schema['title']}",
-        schema["description"],
-        "",
-        "| **Configuration Key** | **Type** | **Description** | **Default** ",
-        "|----|----|----|----|",
-    ]
     for key, prop in schema["properties"].items():
         description = prop.get("description", "")
         default = json.dumps(prop.get("default", ""))
