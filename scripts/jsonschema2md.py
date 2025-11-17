@@ -3,15 +3,19 @@ import sys
 from argparse import ArgumentParser, FileType
 
 
-def describe_array(prop: dict) -> str:
-    extra = ""
+def describe_array(prop: dict) ->str:
+    """TODO: Implement this function"""
+    parts = []
+    if "minItems" in prop:
+        parts.append(f"length >= {prop['minItems']}")
+    if "maxItems" in prop:
+        parts.append(f"length <= {prop['maxItems']}")
     if "items" in prop:
-        unique_qualifier = ""
-        if "uniqueItems" in prop:
-            unique_qualifier = "unique" if prop["uniqueItems"] else "non-unique"
-        item_type = describe_type(prop["items"])
-        extra = " ".join(filter(bool, ["of", unique_qualifier, item_type, "items"]))
-    return extra
+        items_type = prop["items"].get("type", "any")
+        if isinstance(items_type, list):
+            items_type = ",".join(items_type)
+        parts.append(f"of `{items_type}`")
+    return ",".join(parts)
 
 
 def describe_number(prop: dict) -> str:
