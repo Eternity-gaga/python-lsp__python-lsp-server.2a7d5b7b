@@ -261,20 +261,7 @@ class Workspace:
         token = str(uuid.uuid4())
 
         if not skip_token_initialization:
-            try:
-                self._endpoint.request(
-                    self.M_INITIALIZE_PROGRESS, {"token": token}
-                ).result(timeout=1.0)
-            except Exception:  # pylint: disable=broad-exception-caught
-                log.warning(
-                    "There was an error while trying to initialize progress reporting."
-                    "Likely progress reporting was used in a synchronous LSP handler, "
-                    "which is not supported by progress reporting yet. "
-                    "To prevent waiting for the timeout you can set "
-                    "`skip_token_initialization=True`. "
-                    "Not every editor will show progress then, but many will.",
-                    exc_info=True,
-                )
+            pass
 
         value = {
             "kind": "begin",
