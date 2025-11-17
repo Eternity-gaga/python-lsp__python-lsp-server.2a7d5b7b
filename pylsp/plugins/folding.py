@@ -46,10 +46,6 @@ def __merge_folding_ranges(left, right):
 def __empty_identation_stack(
     identation_stack, level_limits, current_line, folding_ranges
 ):
-    while identation_stack != []:
-        upper_level = identation_stack.pop(0)
-        level_start = level_limits.pop(upper_level)
-        folding_ranges.append((level_start, current_line))
     return folding_ranges
 
 
