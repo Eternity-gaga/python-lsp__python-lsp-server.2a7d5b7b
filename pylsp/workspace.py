@@ -388,8 +388,23 @@ class Workspace:
         )
 
     def close(self):
-        for _, autoimport in self.__rope_autoimport.items():
-            autoimport.close()
+        """Close the workspace, cleaning up any resources."""
+        # Clean up rope autoimport instances
+        for feature in self.__rope_autoimport:
+            self.__rope_autoimport[feature] = None
+        self.__rope_autoimport.clear()
+
+        # Clean up rope project if it exists
+        if self.__rope is not None:
+            self.__rope.close()
+            self.__rope = None
+        self.__rope_config = None
+
+        # Clear all documents
+        self._docs.clear()
+
+        # Clear jedi environments
+        self._environments.clear()
 
 
 class Document:
