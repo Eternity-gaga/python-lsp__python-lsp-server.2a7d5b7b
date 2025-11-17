@@ -57,12 +57,17 @@ def start_tcp_lang_server(bind_addr, port, check_parent_process, handler_class):
         raise ValueError("Handler class must be an instance of PythonLSPServer")
 
     def shutdown_server(check_parent_process, *args):
-        # pylint: disable=unused-argument
-        if check_parent_process:
-            log.debug("Shutting down server")
-            # Shutdown call must be done on a thread, to prevent deadlocks
-            stop_thread = threading.Thread(target=server.shutdown)
-            stop_thread.start()
+        """Shutdown the language server.
+
+        Args:
+            check_parent_process: Whether to monitor parent process.
+            *args: Additional arguments containing the server instance.
+        """
+        if len(args) > 0 and hasattr(args[0], 'shutdown'):
+            server = args[0]
+            if check_parent_process and hasattr(server, 'watching_thread'):
+                server.watching_thread.cancel()
+            server.shutdown()
 
     # Construct a custom wrapper class around the user's handler_class
     wrapper_class = type(
@@ -606,6 +611,16 @@ class PythonLSPServer(MethodDispatcher):
                 start = notebook_cell_array_change["start"]
                 cell_delete_count = notebook_cell_array_change["deleteCount"]
                 if cell_delete_count == 0:
+                    # Case 3
+                    # Cell documents
+                    for cell_document in structure["didClose"]:
+                        workspace.rm_document(cell_document["uri"])
+                        workspace.publish_diagnostics(cell_document["uri"], [])
+                    # Cell metadata which is removed from Notebook
+                    workspace.remove_notebook_cells(
+                        notebookDocument["uri"], start, cell_delete_count
+                    )
+                else:
                     # Case 2
                     # Cell documents
                     for cell_document in structure["didOpen"]:
@@ -621,16 +636,6 @@ class PythonLSPServer(MethodDispatcher):
                         notebookDocument["uri"],
                         notebook_cell_array_change["cells"],
                         start,
-                    )
-                else:
-                    # Case 3
-                    # Cell documents
-                    for cell_document in structure["didClose"]:
-                        workspace.rm_document(cell_document["uri"])
-                        workspace.publish_diagnostics(cell_document["uri"], [])
-                    # Cell metadata which is removed from Notebook
-                    workspace.remove_notebook_cells(
-                        notebookDocument["uri"], start, cell_delete_count
                     )
 
             data = cells.get("data")
@@ -710,17 +715,7 @@ class PythonLSPServer(MethodDispatcher):
             # Translate temp_uri locations to cell document locations
             for definition in definitions:
                 if definition["uri"] == temp_uri:
-                    # Find the cell the start line is in and adjust the uri and line numbers
-                    for cell_uri, data in cell_data.items():
-                        if (
-                            data["line_start"]
-                            <= definition["range"]["start"]["line"]
-                            <= data["line_end"]
-                        ):
-                            definition["uri"] = cell_uri
-                            definition["range"]["start"]["line"] -= data["line_start"]
-                            definition["range"]["end"]["line"] -= data["line_start"]
-                            break
+                    pass
 
             return definitions
 
@@ -782,8 +777,6 @@ class PythonLSPServer(MethodDispatcher):
     def m_workspace__did_change_workspace_folders(
         self, event=None, **_kwargs
     ):  # pylint: disable=too-many-locals
-        if event is None:
-            return
         added = event.get("added", [])
         removed = event.get("removed", [])
 

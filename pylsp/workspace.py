@@ -437,9 +437,6 @@ class Document:
     @property
     @lock
     def source(self):
-        if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
         return self._source
 
     def update_config(self, settings):
@@ -450,11 +447,6 @@ class Document:
         """Apply a change to the document."""
         text = change["text"]
         change_range = change.get("range")
-
-        if not change_range:
-            # The whole file has changed
-            self._source = text
-            return
 
         start_line = change_range["start"]["line"]
         start_col = change_range["start"]["character"]
@@ -479,10 +471,6 @@ class Document:
             if i > end_line:
                 new.write(line)
                 continue
-
-            if i == start_line:
-                new.write(line[:start_col])
-                new.write(text)
 
             if i == end_line:
                 new.write(line[end_col:])
@@ -551,7 +539,7 @@ class Document:
             if environment_path
             else None
         )
-        sys_path = self.sys_path(environment_path, env_vars=env_vars) + extra_paths
+        sys_path = extra_paths + self.sys_path(environment_path, env_vars=env_vars)
         project_path = self._workspace.root_path
 
         # Extend sys_path with document's path if requested
@@ -617,8 +605,19 @@ class Notebook:
     def add_cells(self, new_cells: List, start: int) -> None:
         self.cells[start:start] = new_cells
 
-    def remove_cells(self, start: int, delete_count: int) -> None:
-        del self.cells[start : start + delete_count]
+    def remove_cells(self, start: int, delete_count: int) ->None:
+        """Remove cells from the notebook.
+    
+        Parameters
+        ----------
+        start : int
+            The index at which to start removing cells.
+        delete_count : int
+            The number of cells to remove.
+        """
+        if delete_count <= 0:
+            return
+        del self.cells[start:start + delete_count]
 
     def cell_data(self):
         """Extract current cell data.
