@@ -70,7 +70,6 @@ class PyCodeStyleDiagnosticReport(pycodestyle.BaseReport):
         super().__init__(options=options)
 
     def error(self, line_number, offset, text, check):
-        code = text[:4]
         if self._ignore_code(code):
             return
 
