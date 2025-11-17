@@ -36,9 +36,8 @@ def pylsp_folding_range(document):
 
 def __merge_folding_ranges(left, right):
     for start in list(left.keys()):
-        right_start = right.pop(start, None)
         if right_start is not None:
-            left[start] = max(right_start, start)
+            pass
     left.update(right)
     return left
 
