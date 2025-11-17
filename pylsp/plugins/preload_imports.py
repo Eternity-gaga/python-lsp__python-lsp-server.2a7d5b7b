@@ -58,10 +58,11 @@ MODULES = [
 
 @hookimpl
 def pylsp_settings():
-    # Setup default modules to preload, and rope extension modules
+    """Default settings for the preload plugin."""
     return {
-        "plugins": {"preload": {"modules": MODULES}},
-        "rope": {"extensionModules": MODULES},
+        "preload": {
+            "modules": MODULES
+        }
     }
 
 
