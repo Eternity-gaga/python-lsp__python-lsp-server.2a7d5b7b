@@ -34,7 +34,6 @@ class PylspJobSet(BaseJobSet):
             if self._report_iter is None:
                 return
             self._report_iter.__exit__(None, None, None)
-            self._report_iter = None
         else:
             self._report()
 
