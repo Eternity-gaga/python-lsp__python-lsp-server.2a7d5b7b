@@ -92,12 +92,6 @@ def run_flake8(flake8_executable, args, document, source):
     """Run flake8 with the provided arguments, logs errors
     from stderr if any.
     """
-    # a quick temporary fix to deal with Atom
-    args = [
-        (i if not i.startswith("--ignore=") else FIX_IGNORES_RE.sub("", i))
-        for i in args
-        if i is not None
-    ]
 
     if document.path and document.path.startswith(document._workspace.root_path):
         args.extend(
