@@ -176,8 +176,32 @@ class Config:
         return settings
 
     def find_parents(self, path, names):
-        root_path = uris.to_fs_path(self._root_uri)
-        return _utils.find_parents(root_path, path, names)
+        """Find configuration files in parent directories of path.
+    
+        Args:
+            path: The file path to start searching from
+            names: List of configuration file names to look for
+        
+        Returns:
+            List of matching configuration files found in parent directories
+        """
+        from pathlib import Path
+    
+        found = []
+        current_path = Path(path).parent.resolve()
+        root_path = Path(self._root_path).resolve()
+    
+        # Walk up the directory tree until we hit the root path
+        while current_path != root_path.parent:
+            for name in names:
+                config_file = current_path / name
+                if config_file.is_file():
+                    found.append(str(config_file))
+            if current_path == current_path.parent:  # Reached root
+                break
+            current_path = current_path.parent
+        
+        return found
 
     def plugin_settings(self, plugin, document_path=None):
         return (
