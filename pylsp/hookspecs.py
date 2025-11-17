@@ -22,6 +22,7 @@ def pylsp_commands(config, workspace):
     Returns:
         List[str]: The supported commands.
     """
+    return []
 
 
 @hookspec
