@@ -76,8 +76,6 @@ def pylsp_completions(config, workspace, document, position):
             "sortText": _sort_text(d),
             "data": {"doc_uri": document.uri},
         }
-        if resolve_eagerly:
-            item = _resolve_completion(item, d, preferred_markup_kind)
         new_definitions.append(item)
 
     # most recently retrieved completion items, used for resolution
