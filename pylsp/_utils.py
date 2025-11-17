@@ -25,34 +25,24 @@ log = logging.getLogger(__name__)
 
 def debounce(interval_s, keyed_by=None):
     """Debounce calls to this function until interval_s seconds have passed."""
-
-    def wrapper(func):
-        timers = {}
+    def decorator(func):
+        last_called = {}
         lock = threading.Lock()
 
         @functools.wraps(func)
-        def debounced(*args, **kwargs):
-            sig = inspect.signature(func)
-            call_args = sig.bind(*args, **kwargs)
-            key = call_args.arguments[keyed_by] if keyed_by else None
-
-            def run():
-                with lock:
-                    del timers[key]
-                return func(*args, **kwargs)
-
+        def wrapped(*args, **kwargs):
+            key = keyed_by(*args, **kwargs) if keyed_by else None
             with lock:
-                old_timer = timers.get(key)
-                if old_timer:
-                    old_timer.cancel()
+                now = time.time()
+                last_time = last_called.get(key, 0)
+                if now - last_time < interval_s:
+                    return
+                last_called[key] = now
+            return func(*args, **kwargs)
 
-                timer = threading.Timer(interval_s, run)
-                timers[key] = timer
-                timer.start()
+        return wrapped
 
-        return debounced
-
-    return wrapper
+    return decorator
 
 
 def find_parents(root, path, names):
