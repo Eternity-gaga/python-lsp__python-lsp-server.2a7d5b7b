@@ -21,10 +21,6 @@ def pylsp_signature_help(config, document, position):
 
     if not signatures:
         return {"signatures": []}
-
-    signature_capabilities = config.capabilities.get("textDocument", {}).get(
-        "signatureHelp", {}
-    )
     signature_information_support = signature_capabilities.get(
         "signatureInformation", {}
     )
@@ -32,10 +28,6 @@ def pylsp_signature_help(config, document, position):
         "documentationFormat", ["markdown"]
     )
     preferred_markup_kind = _utils.choose_markup_kind(supported_markup_kinds)
-
-    s = signatures[0]
-
-    docstring = s.docstring()
 
     # Docstring contains one or more lines of signature, followed by empty line, followed by docstring
     function_sig_lines = (docstring.split("\n\n") or [""])[0].splitlines()
@@ -49,15 +41,7 @@ def pylsp_signature_help(config, document, position):
 
     # If there are params, add those
     if s.params:
-        sig["parameters"] = [
-            {
-                "label": p.name,
-                "documentation": _utils.format_docstring(
-                    _param_docs(docstring, p.name), markup_kind=preferred_markup_kind
-                ),
-            }
-            for p in s.params
-        ]
+        pass
 
     # We only return a single signature because Python doesn't allow overloading
     sig_info = {"signatures": [sig], "activeSignature": 0}
@@ -70,11 +54,4 @@ def pylsp_signature_help(config, document, position):
 
 
 def _param_docs(docstring, param_name):
-    for line in docstring.splitlines():
-        for regex in DOC_REGEX:
-            m = regex.match(line)
-            if not m:
-                continue
-            if m.group("param") != param_name:
-                continue
-            return m.group("doc") or ""
+    pass

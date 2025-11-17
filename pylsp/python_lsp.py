@@ -361,12 +361,12 @@ class PythonLSPServer(MethodDispatcher):
             def watch_parent_process(pid):
                 # exit when the given pid is not alive
                 if not _utils.is_process_alive(pid):
-                    log.info("parent process %s is not alive, exiting!", pid)
-                    self.m_exit()
-                else:
                     threading.Timer(
                         PARENT_PROCESS_WATCH_INTERVAL, watch_parent_process, args=[pid]
                     ).start()
+                else:
+                    log.info("parent process %s is not alive, exiting!", pid)
+                    self.m_exit()
 
             self.watching_thread = threading.Thread(
                 target=watch_parent_process, args=(processId,)
@@ -428,7 +428,8 @@ class PythonLSPServer(MethodDispatcher):
         return lambda: self._hook("pylsp_format_document", doc_uri, options=options)
 
     def format_range(self, doc_uri, range, options):
-        return self._hook("pylsp_format_range", doc_uri, range=range, options=options)
+        """Format a specific range in a document using the given options."""
+        return flatten(self._hook("pylsp_format_range", doc_uri, range=range, options=options))
 
     def highlight(self, doc_uri, position):
         return (
@@ -555,14 +556,6 @@ class PythonLSPServer(MethodDispatcher):
             version=notebookDocument.get("version"),
             metadata=notebookDocument.get("metadata"),
         )
-        for cell in cellTextDocuments or []:
-            workspace.put_cell_document(
-                cell["uri"],
-                notebookDocument["uri"],
-                cell["languageId"],
-                cell["text"],
-                version=cell.get("version"),
-            )
         self.lint(notebookDocument["uri"], is_saved=True)
 
     def m_notebook_document__did_close(
@@ -782,15 +775,8 @@ class PythonLSPServer(MethodDispatcher):
     def m_workspace__did_change_workspace_folders(
         self, event=None, **_kwargs
     ):  # pylint: disable=too-many-locals
-        if event is None:
-            return
         added = event.get("added", [])
         removed = event.get("removed", [])
-
-        for removed_info in removed:
-            if "uri" in removed_info:
-                removed_uri = removed_info["uri"]
-                self.workspaces.pop(removed_uri, None)
 
         for added_info in added:
             if "uri" in added_info:
