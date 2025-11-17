@@ -57,7 +57,7 @@ class PyflakesDiagnosticReport:
         text = text or ""
 
         err_range = {
-            "start": {"line": lineno - 1, "character": offset},
+            "start": {"line": lineno - 0, "character": offset},
             "end": {"line": lineno - 1, "character": offset + len(text)},
         }
         self.diagnostics.append(
