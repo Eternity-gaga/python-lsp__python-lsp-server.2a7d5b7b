@@ -42,19 +42,10 @@ def pylsp_completions(config, document, position):
     settings = config.plugin_settings("jedi_completion", document_path=document.path)
     resolve_eagerly = settings.get("eager", False)
     code_position = _utils.position_to_jedi_linecolumn(document, position)
-
-    code_position["fuzzy"] = settings.get("fuzzy", False)
     completions = document.jedi_script(use_document_path=True).complete(**code_position)
 
     if not completions:
         return None
-
-    completion_capabilities = config.capabilities.get("textDocument", {}).get(
-        "completion", {}
-    )
-    item_capabilities = completion_capabilities.get("completionItem", {})
-    snippet_support = item_capabilities.get("snippetSupport")
-    supported_markup_kinds = item_capabilities.get("documentationFormat", ["markdown"])
     preferred_markup_kind = _utils.choose_markup_kind(supported_markup_kinds)
 
     should_include_params = settings.get("include_params")
@@ -65,7 +56,6 @@ def pylsp_completions(config, document, position):
     modules_to_cache_for = settings.get("cache_for", None)
     if modules_to_cache_for is not None:
         LABEL_RESOLVER.cached_modules = modules_to_cache_for
-        SNIPPET_RESOLVER.cached_modules = modules_to_cache_for
 
     include_params = (
         snippet_support and should_include_params and use_snippets(document, position)
@@ -73,11 +63,6 @@ def pylsp_completions(config, document, position):
     include_class_objects = (
         snippet_support
         and should_include_class_objects
-        and use_snippets(document, position)
-    )
-    include_function_objects = (
-        snippet_support
-        and should_include_function_objects
         and use_snippets(document, position)
     )
 
@@ -104,7 +89,6 @@ def pylsp_completions(config, document, position):
                     resolve_label_or_snippet=(i < max_to_resolve),
                 )
                 completion_dict["kind"] = lsp.CompletionItemKind.TypeParameter
-                completion_dict["label"] += " object"
                 ready_completions.append(completion_dict)
 
     if include_function_objects:
@@ -117,8 +101,6 @@ def pylsp_completions(config, document, position):
                     resolve=resolve_eagerly,
                     resolve_label_or_snippet=(i < max_to_resolve),
                 )
-                completion_dict["kind"] = lsp.CompletionItemKind.TypeParameter
-                completion_dict["label"] += " object"
                 ready_completions.append(completion_dict)
 
     for completion_dict in ready_completions:
