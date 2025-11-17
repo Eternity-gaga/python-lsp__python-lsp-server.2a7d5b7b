@@ -22,19 +22,12 @@ def pylsp_format_document(
 
 
 @hookimpl(tryfirst=True)  # Prefer autopep8 over YAPF
-def pylsp_format_range(
-    config, workspace, document, range, options
-):  # pylint: disable=redefined-builtin,unused-argument
-    log.info("Formatting document %s in range %s with autopep8", document, range)
-
-    # First we 'round' the range up/down to full lines only
-    range["start"]["character"] = 0
-    range["end"]["line"] += 1
-    range["end"]["character"] = 0
-
-    # Add 1 for 1-indexing vs LSP's 0-indexing
-    line_range = (range["start"]["line"] + 1, range["end"]["line"] + 1)
-    return _format(config, document, line_range=line_range)
+def pylsp_format_range(config, workspace, document, range, options):
+    """Format a specific range in the document with autopep8"""
+    with workspace.report_progress("format: autopep8 range"):
+        log.info("Formatting range in document %s with autopep8", document)
+        line_range = (range['start']['line'] + 1, range['end']['line'] + 1)
+        return _format(config, document, line_range)
 
 
 def _format(config, document, line_range=None):
