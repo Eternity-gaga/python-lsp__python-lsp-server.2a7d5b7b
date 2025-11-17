@@ -660,9 +660,8 @@ class PythonLSPServer(MethodDispatcher):
         workspace.put_document(
             textDocument["uri"],
             textDocument["text"],
-            version=textDocument.get("version"),
+            version=textDocument.get("version")
         )
-        self._hook("pylsp_document_did_open", textDocument["uri"])
         self.lint(textDocument["uri"], is_saved=True)
 
     def m_text_document__did_change(
