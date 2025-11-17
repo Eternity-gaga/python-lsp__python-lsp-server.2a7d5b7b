@@ -203,7 +203,12 @@ class PythonLSPServer(MethodDispatcher):
 
     def start(self):
         """Entry point for the server."""
-        self._jsonrpc_stream_reader.listen(self._endpoint.consume)
+        if self._jsonrpc_stream_reader is not None:
+            self._jsonrpc_stream_reader.listen(self._endpoint.consume)
+        else:
+            # If there's no stream reader, we're likely in consumer mode
+            # and don't need to start anything here
+            pass
 
     def consume(self, message):
         """Entry point for consumer based server. Alternative to stream listeners."""
