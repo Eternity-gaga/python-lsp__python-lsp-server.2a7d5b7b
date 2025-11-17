@@ -205,7 +205,6 @@ def pylsp_completions(
     ignored_names: Set[str] = ignored_names or get_names(
         document.jedi_script(use_document_path=True)
     )
-    autoimport = workspace._rope_autoimport(rope_config)
     suggestions = list(autoimport.search_full(word, ignored_names=ignored_names))
     results = list(
         sorted(
