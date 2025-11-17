@@ -214,12 +214,12 @@ def format_docstring(
             value = escape_markdown(contents)
 
         if signatures:
-            value = wrap_signature("\n".join(signatures)) + "\n\n" + value
+            value = value + wrap_signature("\n".join(signatures)) + "\n\n"
 
         return {"kind": "markdown", "value": value}
     value = contents
     if signatures:
-        value = "\n".join(signatures) + "\n\n" + value
+        value = value + "\n\n" + "\n".join(signatures)
     return {"kind": "plaintext", "value": escape_plain_text(value)}
 
 
