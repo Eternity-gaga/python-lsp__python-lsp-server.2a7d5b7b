@@ -110,6 +110,7 @@ class Config:
 
     @property
     def plugin_manager(self):
+        """Return the plugin manager instance."""
         return self._pm
 
     @property
