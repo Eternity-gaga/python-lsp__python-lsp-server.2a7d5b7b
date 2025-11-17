@@ -394,17 +394,8 @@ class PythonLSPServer(MethodDispatcher):
         return flatten(self._hook("pylsp_code_lens", doc_uri))
 
     def completions(self, doc_uri, position):
-        workspace = self._match_uri_to_workspace(doc_uri)
-        document = workspace.get_document(doc_uri)
-        ignored_names = None
-        if isinstance(document, Cell):
-            # We need to get the ignored names from the whole notebook document
-            notebook_document = workspace.get_maybe_document(document.notebook_uri)
-            ignored_names = notebook_document.jedi_names(doc_uri)
-        completions = self._hook(
-            "pylsp_completions", doc_uri, position=position, ignored_names=ignored_names
-        )
-        return {"isIncomplete": False, "items": flatten(completions)}
+        """Returns completion items for the given position in the document."""
+        return flatten(self._hook("pylsp_completions", doc_uri, position=position))
 
     def completion_item_resolve(self, completion_item):
         doc_uri = completion_item.get("data", {}).get("doc_uri", None)
@@ -679,9 +670,19 @@ class PythonLSPServer(MethodDispatcher):
         self.lint(textDocument["uri"], is_saved=True)
         self.document_did_save(textDocument["uri"])
 
-    def m_text_document__code_action(
-        self, textDocument=None, range=None, context=None, **_kwargs
-    ):
+    def m_text_document__code_action(self, textDocument=None, range=None,
+        context=None, **_kwargs):
+        """Handle code action requests from the LSP client.
+    
+        Args:
+            textDocument: Dict containing the document URI
+            range: Dict representing the range in the document where code actions are requested
+            context: Dict containing additional context about the code action request
+            _kwargs: Additional keyword arguments
+        
+        Returns:
+            List of code actions available for the given range and context
+        """
         return self.code_actions(textDocument["uri"], range, context)
 
     def m_text_document__code_lens(self, textDocument=None, **_kwargs):
@@ -712,15 +713,7 @@ class PythonLSPServer(MethodDispatcher):
                 if definition["uri"] == temp_uri:
                     # Find the cell the start line is in and adjust the uri and line numbers
                     for cell_uri, data in cell_data.items():
-                        if (
-                            data["line_start"]
-                            <= definition["range"]["start"]["line"]
-                            <= data["line_end"]
-                        ):
-                            definition["uri"] = cell_uri
-                            definition["range"]["start"]["line"] -= data["line_start"]
-                            definition["range"]["end"]["line"] -= data["line_start"]
-                            break
+                        pass
 
             return definitions
 
