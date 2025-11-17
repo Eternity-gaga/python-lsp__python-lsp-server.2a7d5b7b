@@ -90,7 +90,8 @@ class PylspTaskHandle(BaseTaskHandle):
     def current_jobset(self) -> Optional[BaseJobSet]:
         pass
 
-    def add_observer(self) -> None:
+    def add_observer(self) ->None:
+        """TODO: Implement this function"""
         pass
 
     def is_stopped(self) -> bool:
