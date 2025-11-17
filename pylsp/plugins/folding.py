@@ -154,9 +154,6 @@ def __compute_start_end_lines(node, stack):
     start_line, _ = node.start_pos
     end_line, _ = node.end_pos
     modified = False
-    end_line, from_keyword, node, stack = __handle_flow_nodes(node, end_line, stack)
-
-    last_leaf = node.get_last_leaf()
     last_newline = isinstance(last_leaf, tree_nodes.Newline)
     last_operator = isinstance(last_leaf, tree_nodes.Operator)
     node_is_operator = isinstance(node, tree_nodes.Operator)
@@ -172,7 +169,6 @@ def __compute_start_end_lines(node, stack):
                 next_line, _ = next_node.start_pos
                 if next_line > end_line:
                     end_line += 1
-                    modified = True
     if not last_newline and not modified and not last_operator:
         end_line += 1
     return start_line, end_line, stack
