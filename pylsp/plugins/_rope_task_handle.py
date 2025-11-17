@@ -11,7 +11,7 @@ log = logging.getLogger(__name__)
 Report = Callable[[str, int], None]
 
 
-class PylspJobSet(BaseJobSet):
+class PylspJobSet():
     count: int = 0
     done: int = 0
     _reporter: Report
