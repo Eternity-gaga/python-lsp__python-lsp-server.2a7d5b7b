@@ -93,7 +93,6 @@ def uri_with(
     old_scheme, old_netloc, old_path, old_params, old_query, old_fragment = urlparse(
         uri
     )
-    path, _netloc = _normalize_win_path(path)
     return urlunparse(
         (
             scheme or old_scheme,
