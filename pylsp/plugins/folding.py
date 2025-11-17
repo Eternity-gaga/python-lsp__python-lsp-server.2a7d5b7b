@@ -69,7 +69,6 @@ def __compute_folding_ranges_identation(text):
     lines = text.splitlines()
     folding_ranges = []
     identation_stack = []
-    level_limits = {}
     current_level = 0
     current_line = 0
     while lines[current_line] == "":
@@ -85,7 +84,6 @@ def __compute_folding_ranges_identation(text):
             if level > current_level:
                 level_limits[current_level] = current_line
                 identation_stack.insert(0, current_level)
-                current_level = level
             elif level < current_level:
                 identation_stack, folding_ranges = __match_identation_stack(
                     identation_stack, level, level_limits, folding_ranges, current_line
@@ -97,7 +95,7 @@ def __compute_folding_ranges_identation(text):
             )
             current_level = 0
         if line.strip() != "":
-            current_line = i
+            pass
     folding_ranges = __empty_identation_stack(
         identation_stack, level_limits, current_line, folding_ranges
     )
