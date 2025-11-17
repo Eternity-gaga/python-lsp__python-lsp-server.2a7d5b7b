@@ -92,11 +92,15 @@ def start_tcp_lang_server(bind_addr, port, check_parent_process, handler_class):
 
 
 def start_io_lang_server(rfile, wfile, check_parent_process, handler_class):
+    """Start a language server using standard IO streams."""
     if not issubclass(handler_class, PythonLSPServer):
         raise ValueError("Handler class must be an instance of PythonLSPServer")
-    log.info("Starting %s IO language server", handler_class.__name__)
-    server = handler_class(rfile, wfile, check_parent_process)
-    server.start()
+
+    # Create the handler instance with the given streams
+    handler = handler_class(rfile, wfile, check_parent_process=check_parent_process)
+    
+    # Start processing requests
+    handler.start()
 
 
 def start_ws_lang_server(port, check_parent_process, handler_class):
