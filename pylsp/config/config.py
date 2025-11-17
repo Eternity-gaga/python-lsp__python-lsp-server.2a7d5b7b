@@ -146,9 +146,6 @@ class Config:
         # Plugin configuration
         settings = _utils.merge_dicts(settings, self._plugin_settings)
 
-        # LSP configuration
-        settings = _utils.merge_dicts(settings, self._settings)
-
         # User configuration
         for source_name in reversed(sources):
             source = self._config_sources.get(source_name)
