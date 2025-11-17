@@ -207,11 +207,6 @@ def format_docstring(
         contents = ""
 
     if markup_kind == "markdown":
-        try:
-            value = docstring_to_markdown.convert(contents)
-        except docstring_to_markdown.UnknownFormatError:
-            # try to escape the Markdown syntax instead:
-            value = escape_markdown(contents)
 
         if signatures:
             value = wrap_signature("\n".join(signatures)) + "\n\n" + value
