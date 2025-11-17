@@ -572,19 +572,22 @@ class Document:
         return jedi.Script(**kwargs)
 
     def get_enviroment(self, environment_path=None, env_vars=None):
-        # TODO(gatesn): #339 - make better use of jedi environments, they seem pretty powerful
-        if environment_path is None:
-            environment = jedi.api.environment.get_cached_default_environment()
-        else:
-            if environment_path in self._workspace._environments:
-                environment = self._workspace._environments[environment_path]
-            else:
-                environment = jedi.api.environment.create_environment(
-                    path=environment_path, safe=False, env_vars=env_vars
-                )
-                self._workspace._environments[environment_path] = environment
-
-        return environment
+        """Get or create a Jedi environment for the given path and environment variables.
+    
+        Args:
+            environment_path (str, optional): Path to Python environment. Defaults to None.
+            env_vars (dict, optional): Environment variables to use. Defaults to None.
+    
+        Returns:
+            jedi.api.environment.Environment: The Jedi environment
+        """
+        if environment_path not in self._workspace._environments:
+            self._workspace._environments[environment_path] = jedi.create_environment(
+                path=environment_path,
+                safe=False,
+                env_vars=env_vars
+            )
+        return self._workspace._environments[environment_path]
 
     def sys_path(self, environment_path=None, env_vars=None):
         # Copy our extra sys path
