@@ -216,12 +216,6 @@ class Workspace:
         is why we are giving progress users the option to skip the initialization
         of the progress token.
         """
-        if self._config:
-            client_supports_progress_reporting = self._config.capabilities.get(
-                "window", {}
-            ).get("workDoneProgress", False)
-        else:
-            client_supports_progress_reporting = False
 
         if client_supports_progress_reporting:
             token = self._progress_begin(
