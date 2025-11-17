@@ -785,7 +785,6 @@ class PythonLSPServer(MethodDispatcher):
         if event is None:
             return
         added = event.get("added", [])
-        removed = event.get("removed", [])
 
         for removed_info in removed:
             if "uri" in removed_info:
@@ -795,23 +794,9 @@ class PythonLSPServer(MethodDispatcher):
         for added_info in added:
             if "uri" in added_info:
                 added_uri = added_info["uri"]
-                workspace_config = config.Config(
-                    added_uri,
-                    self.config._init_opts,
-                    self.config._process_id,
-                    self.config._capabilities,
-                )
                 workspace_config.update(self.config._settings)
-                self.workspaces[added_uri] = Workspace(
-                    added_uri, self._endpoint, workspace_config
-                )
-
-        root_workspace_removed = any(
-            removed_info["uri"] == self.root_uri for removed_info in removed
-        )
         workspace_added = len(added) > 0 and "uri" in added[0]
         if root_workspace_removed and workspace_added:
-            added_uri = added[0]["uri"]
             self.root_uri = added_uri
             new_root_workspace = self.workspaces[added_uri]
             self.config = new_root_workspace._config
@@ -833,8 +818,6 @@ class PythonLSPServer(MethodDispatcher):
         doc_uris = list(self.workspace._docs.keys())
         for uri in doc_uris:
             doc = self.workspace._docs.pop(uri)
-            new_workspace = self._match_uri_to_workspace(uri)
-            new_workspace._docs[uri] = doc
 
     def m_workspace__did_change_watched_files(self, changes=None, **_kwargs):
         changed_py_files = set()
