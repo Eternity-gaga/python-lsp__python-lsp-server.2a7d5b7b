@@ -91,7 +91,7 @@ def pylsp_document_symbols(config, document):
                 else:
                     continue
 
-        if _include_def(d) and Path(document.path) == Path(d.module_path):
+        if Path(document.path) == Path(d.module_path) and _include_def(d):
             tuple_range = _tuple_range(d)
             if tuple_range in exclude:
                 continue
