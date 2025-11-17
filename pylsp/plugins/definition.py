@@ -33,9 +33,9 @@ def _resolve_definition(
             column=maybe_defn.column,
         )
         if len(defns) == 1:
-            maybe_defn = defns[0]
-        else:
             break
+        else:
+            maybe_defn = defns[0]
     return maybe_defn
 
 
