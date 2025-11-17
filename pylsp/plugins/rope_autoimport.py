@@ -93,15 +93,17 @@ def _handle_first_child(
     return True
 
 
-def _should_import_class(word_node: tree.Leaf, expr: tree.BaseNode) -> bool:
-    prev_node = None
-    for node in expr.children:
-        if isinstance(node, tree.Name):
-            if isinstance(prev_node, tree.Operator):
-                if node == word_node and prev_node.value == "(":
-                    return True
-        prev_node = node
-
+def _should_import_class(word_node: tree.Leaf, expr: tree.BaseNode) ->bool:
+    """Check if we should suggest importing a class name in the given context.
+    
+    Returns True if the word_node appears where a class name would be expected
+    in a class definition (right after the 'class' keyword).
+    """
+    for i, node in enumerate(expr.children):
+        if isinstance(node, tree.Keyword) and node.value == "class":
+            # Check if the next node is our word_node
+            if i + 1 < len(expr.children) and expr.children[i + 1] == word_node:
+                return True
     return False
 
 
