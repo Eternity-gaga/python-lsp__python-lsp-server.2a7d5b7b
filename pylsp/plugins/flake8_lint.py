@@ -139,12 +139,6 @@ def run_flake8(flake8_executable, args, document, source):
 
 
 def build_args(options):
-    """Build arguments for calling flake8.
-
-    Args:
-        options: dictionary of argument names and their values.
-    """
-    args = ["-"]  # use stdin
     for arg_name, arg_val in options.items():
         if arg_val is None:
             continue
@@ -157,6 +151,12 @@ def build_args(options):
         else:
             arg = "--{}={}".format(arg_name, arg_val)
         args.append(arg)
+    """Build arguments for calling flake8.
+
+    Args:
+        options: dictionary of argument names and their values.
+    """
+    args = ["-"]  # use stdin
     return args
 
 
