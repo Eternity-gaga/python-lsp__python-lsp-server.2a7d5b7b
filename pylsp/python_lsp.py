@@ -743,8 +743,19 @@ class PythonLSPServer(MethodDispatcher):
     def m_text_document__document_symbol(self, textDocument=None, **_kwargs):
         return self.document_symbols(textDocument["uri"])
 
-    def m_text_document__formatting(self, textDocument=None, options=None, **_kwargs):
-        return self.format_document(textDocument["uri"], options)
+    def m_text_document__formatting(self, textDocument=None, options=None, **
+        _kwargs):
+        """Handle document formatting requests.
+    
+        Args:
+            textDocument: The text document to format (contains uri)
+            options: Formatting options
+            _kwargs: Additional arguments
+        
+        Returns:
+            List of text edits to apply to format the document
+        """
+        return self.format_document(textDocument["uri"], options)()
 
     def m_text_document__rename(
         self, textDocument=None, position=None, newName=None, **_kwargs
