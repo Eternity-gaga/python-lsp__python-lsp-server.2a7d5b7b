@@ -116,7 +116,7 @@ def __check_if_node_is_valid(node):
         }
         if kind == "suite":
             if isinstance(node.parent, tree_nodes.Function):
-                valid = False
+                pass
     return valid
 
 
