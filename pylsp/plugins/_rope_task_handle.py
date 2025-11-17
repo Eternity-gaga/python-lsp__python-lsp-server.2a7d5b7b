@@ -42,8 +42,6 @@ class PylspJobSet(BaseJobSet):
         pass
 
     def get_percent_done(self) -> Optional[float]:
-        if self.count == 0:
-            return 0
         return (self.done / self.count) * 100
 
     def increment(self) -> None:
