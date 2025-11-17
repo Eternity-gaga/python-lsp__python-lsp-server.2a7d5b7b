@@ -16,34 +16,33 @@ class PylspJobSet(BaseJobSet):
     done: int = 0
     _reporter: Report
     _report_iter: ContextManager
-    job_name: str = ""
+    job_name: str = ''
 
     def __init__(self, count: Optional[int], report_iter: ContextManager):
-        if count is not None:
-            self.count = count
-        self._reporter = report_iter.__enter__()
+        """Initialize the job set with count and report iterator."""
+        self.count = count or 0
         self._report_iter = report_iter
+        self._reporter = report_iter.__enter__()
 
     def started_job(self, name: Optional[str]) -> None:
-        if name:
+        """Called when a job starts, sets the job name."""
+        if name is not None:
             self.job_name = name
 
     def finished_job(self) -> None:
+        """Called when a job finishes, increments done count and reports progress."""
         self.done += 1
-        if self.get_percent_done() is not None and int(self.get_percent_done()) >= 100:
-            if self._report_iter is None:
-                return
-            self._report_iter.__exit__(None, None, None)
-            self._report_iter = None
-        else:
-            self._report()
+        self._report()
 
     def check_status(self) -> None:
+        """Check if the job set has been stopped."""
+        # Stopping is handled by the parent task handle
         pass
 
     def get_percent_done(self) -> Optional[float]:
+        """Calculate percentage completion if count is known."""
         if self.count == 0:
-            return 0
+            return None
         return (self.done / self.count) * 100
 
     def increment(self) -> None:
@@ -53,13 +52,11 @@ class PylspJobSet(BaseJobSet):
         This is used if the number is not known ahead of time.
         """
         self.count += 1
-        self._report()
 
     def _report(self):
-        percent = int(self.get_percent_done())
-        message = f"{self.job_name} {self.done}/{self.count}"
-        log.debug(f"Reporting {message} {percent}%")
-        self._reporter(message, percent)
+        """Internal method to report progress through the context manager."""
+        if self._reporter is not None:
+            self._reporter(self.job_name, self.get_percent_done() or 0)
 
 
 class PylspTaskHandle(BaseTaskHandle):
