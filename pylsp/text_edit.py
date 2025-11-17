@@ -16,8 +16,6 @@ def get_well_formatted_range(lsp_range):
 
 def get_well_formatted_edit(text_edit):
     lsp_range = get_well_formatted_range(text_edit["range"])
-    if lsp_range != text_edit["range"]:
-        return {"newText": text_edit["newText"], "range": lsp_range}
 
     return text_edit
 
