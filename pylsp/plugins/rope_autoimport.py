@@ -179,44 +179,58 @@ def get_names(script: Script) -> Set[str]:
 
 
 @hookimpl
-def pylsp_completions(
-    config: Config,
-    workspace: Workspace,
-    document: Document,
-    position,
-    ignored_names: Union[Set[str], None],
-):
+def pylsp_completions(config: Config, workspace: Workspace, document:
+    Document, position, ignored_names: Union[Set[str], None]):
     """Get autoimport suggestions."""
-    if (
-        not config.plugin_settings("rope_autoimport")
-        .get("completions", {})
-        .get("enabled", True)
-    ):
+    if not config.plugin_settings("rope_autoimport").get("completions", {}).get("enabled", True):
         return []
 
+    # Get current line and position
     line = document.lines[position["line"]]
-    expr = parso.parse(line)
-    word_node = expr.get_leaf_for_position((1, position["character"]))
-    if not _should_insert(expr, word_node):
+    character = position["character"]
+
+    # Get the parso parse tree
+    tree = parso.parse(document.source)
+    expr = tree.get_leaf_for_position((position["line"] + 1, character))
+    if not expr:
         return []
+
+    # Get the word being typed
+    word_node = expr.get_leaf_for_position((position["line"] + 1, character))
+    if not word_node or not word_node.value:
+        return []
+
     word = word_node.value
-    log.debug(f"autoimport: searching for word: {word}")
+    if ignored_names and word in ignored_names:
+        return []
+
+    # Check if we should suggest imports in this context
+    if not _should_insert(expr.parent, word_node):
+        return []
+
+    # Get autoimport suggestions
     rope_config = config.settings(document_path=document.path).get("rope", {})
-    ignored_names: Set[str] = ignored_names or get_names(
-        document.jedi_script(use_document_path=True)
-    )
-    autoimport = workspace._rope_autoimport(rope_config)
-    suggestions = list(autoimport.search_full(word, ignored_names=ignored_names))
+    autoimport = workspace._rope_autoimport(rope_config, feature="completions")
+    suggestions = list(autoimport.search_full(word))
+
+    # Process and return the suggestions
     results = list(
         sorted(
             _process_statements(
-                suggestions, document.uri, word, autoimport, document, "completions"
+                suggestions,
+                document.uri,
+                word,
+                autoimport,
+                document,
+                "completions",
             ),
             key=lambda statement: statement["sortText"],
         )
     )
+
     if len(results) > MAX_RESULTS_COMPLETIONS:
         results = results[:MAX_RESULTS_COMPLETIONS]
+
     return results
 
 
