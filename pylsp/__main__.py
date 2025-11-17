@@ -98,9 +98,6 @@ def _configure_logger(verbose=0, log_config=None, log_file=None):
     root_logger = logging.root
 
     if log_config:
-        with open(log_config, "r", encoding="utf-8") as f:
-            logging.config.dictConfig(json.load(f))
-    else:
         formatter = logging.Formatter(LOG_FORMAT)
         if log_file:
             log_handler = logging.handlers.RotatingFileHandler(
@@ -115,6 +112,9 @@ def _configure_logger(verbose=0, log_config=None, log_file=None):
             log_handler = logging.StreamHandler()
         log_handler.setFormatter(formatter)
         root_logger.addHandler(log_handler)
+    else:
+        with open(log_config, "r", encoding="utf-8") as f:
+            logging.config.dictConfig(json.load(f))
 
     if verbose == 0:
         level = logging.WARNING
