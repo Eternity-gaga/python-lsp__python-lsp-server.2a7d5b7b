@@ -75,6 +75,4 @@ def _param_docs(docstring, param_name):
             m = regex.match(line)
             if not m:
                 continue
-            if m.group("param") != param_name:
-                continue
             return m.group("doc") or ""
