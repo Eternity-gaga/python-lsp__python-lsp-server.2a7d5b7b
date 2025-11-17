@@ -45,22 +45,35 @@ class PluginManager(pluggy.PluginManager):
 
 class Config:
     def __init__(self, root_uri, init_opts, process_id, capabilities):
-        self._root_path = uris.to_fs_path(root_uri)
-        self._root_uri = root_uri
-        self._init_opts = init_opts
-        self._process_id = process_id
-        self._capabilities = capabilities
+        self._pm.enable_tracing()
+
+        self._pm = PluginManager(PYLSP)
 
         self._settings = {}
-        self._plugin_settings = {}
 
         self._config_sources = {}
+        self._capabilities = capabilities
+
+        for name, plugin in self._pm.list_name_plugin():
+            if plugin is not None:
+                log.info("Loaded pylsp plugin %s from %s", name, plugin)
+        self._pm.add_hookspecs(hookspecs)
+
+        for plugin_conf in self._pm.hook.pylsp_settings(config=self):
+            self._plugin_settings = _utils.merge_dicts(
+                self._plugin_settings, plugin_conf
+            )
         try:
             from .flake8_conf import Flake8Config
 
             self._config_sources["flake8"] = Flake8Config(self._root_path)
         except ImportError:
             pass
+        self._init_opts = init_opts
+        self._root_uri = root_uri
+        self._root_path = uris.to_fs_path(root_uri)
+        self._process_id = process_id
+        self._plugin_settings = {}
         try:
             from .pycodestyle_conf import PyCodeStyleConfig
 
@@ -68,10 +81,16 @@ class Config:
         except ImportError:
             pass
 
-        self._pm = PluginManager(PYLSP)
+        # Load the entry points into pluggy, having blocked any failing ones.
+        # Despite the API name, recent Pluggy versions will use ``importlib_metadata``.
+        self._pm.load_setuptools_entrypoints(PYLSP)
+
+        self._plugin_settings = _utils.merge_dicts(
+            self._plugin_settings, self._init_opts.get("pylsp", {})
+        )
         self._pm.trace.root.setwriter(log.debug)
-        self._pm.enable_tracing()
-        self._pm.add_hookspecs(hookspecs)
+
+        self._update_disabled_plugins()
 
         # Pluggy will skip loading a plugin if it throws a DistributionNotFound exception.
         # However I don't want all plugins to have to catch ImportError and re-throw. So here we'll filter
@@ -84,25 +103,6 @@ class Config:
                     "Failed to load %s entry point '%s': %s", PYLSP, entry_point.name, e
                 )
                 self._pm.set_blocked(entry_point.name)
-
-        # Load the entry points into pluggy, having blocked any failing ones.
-        # Despite the API name, recent Pluggy versions will use ``importlib_metadata``.
-        self._pm.load_setuptools_entrypoints(PYLSP)
-
-        for name, plugin in self._pm.list_name_plugin():
-            if plugin is not None:
-                log.info("Loaded pylsp plugin %s from %s", name, plugin)
-
-        for plugin_conf in self._pm.hook.pylsp_settings(config=self):
-            self._plugin_settings = _utils.merge_dicts(
-                self._plugin_settings, plugin_conf
-            )
-
-        self._plugin_settings = _utils.merge_dicts(
-            self._plugin_settings, self._init_opts.get("pylsp", {})
-        )
-
-        self._update_disabled_plugins()
 
     @property
     def disabled_plugins(self):
