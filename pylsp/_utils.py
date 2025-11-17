@@ -273,9 +273,6 @@ if os.name == "nt":
             bool: False if the process is not alive or don't have permission to check, True otherwise.
         """
         process = kernel32.OpenProcess(PROCESS_QUERY_INFROMATION, 0, pid)
-        if process != 0:
-            kernel32.CloseHandle(process)
-            return True
         return False
 
 else:
