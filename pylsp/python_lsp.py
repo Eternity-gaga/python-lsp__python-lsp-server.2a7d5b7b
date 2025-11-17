@@ -335,19 +335,7 @@ class PythonLSPServer(MethodDispatcher):
         self.workspace = Workspace(rootUri, self._endpoint, self.config)
         self.workspaces[rootUri] = self.workspace
         if workspaceFolders:
-            for folder in workspaceFolders:
-                uri = folder["uri"]
-                if uri == rootUri:
-                    # Already created
-                    continue
-                workspace_config = config.Config(
-                    uri,
-                    self.config._init_opts,
-                    self.config._process_id,
-                    self.config._capabilities,
-                )
-                workspace_config.update(self.config._settings)
-                self.workspaces[uri] = Workspace(uri, self._endpoint, workspace_config)
+            pass
 
         self._dispatchers = self._hook("pylsp_dispatchers")
         self._hook("pylsp_initialize")
@@ -536,7 +524,32 @@ class PythonLSPServer(MethodDispatcher):
         return self._hook("pylsp_rename", doc_uri, position=position, new_name=new_name)
 
     def signature_help(self, doc_uri, position):
-        return self._hook("pylsp_signature_help", doc_uri, position=position)
+        """Return signature help for the given position in the document.
+    
+        Args:
+            doc_uri: The URI of the document
+            position: The position where signature help was requested
+        
+        Returns:
+            A dictionary containing signature help information including:
+            - activeSignature: The active signature (index)
+            - activeParameter: The active parameter (index)
+            - signatures: List of signature information
+        """
+        workspace = self._match_uri_to_workspace(doc_uri)
+        document = workspace.get_document(doc_uri)
+        ignored_names = None
+        if isinstance(document, Cell):
+            # For notebook cells, we need to get ignored names from the notebook
+            notebook_document = workspace.get_maybe_document(document.notebook_uri)
+            ignored_names = notebook_document.jedi_names(doc_uri)
+    
+        return self._hook(
+            "pylsp_signature_help", 
+            doc_uri, 
+            position=position,
+            ignored_names=ignored_names
+        )
 
     def folding(self, doc_uri):
         return flatten(self._hook("pylsp_folding_range", doc_uri))
@@ -574,9 +587,8 @@ class PythonLSPServer(MethodDispatcher):
             workspace.rm_document(cell["uri"])
         workspace.rm_document(notebookDocument["uri"])
 
-    def m_notebook_document__did_change(
-        self, notebookDocument=None, change=None, **_kwargs
-    ):
+    def m_notebook_document__did_change(self, notebookDocument=None, change=
+        None, **_kwargs):
         """
         Changes to the notebook document.
 
@@ -589,65 +601,58 @@ class PythonLSPServer(MethodDispatcher):
             4.2 Cell source changed
         """
         workspace = self._match_uri_to_workspace(notebookDocument["uri"])
-
-        if change.get("metadata"):
-            # Case 1
+    
+        # Handle notebook metadata changes
+        if "metadata" in change:
             workspace.update_notebook_metadata(
-                notebookDocument["uri"], change.get("metadata")
+                notebookDocument["uri"],
+                change["metadata"]
             )
-
-        cells = change.get("cells")
-        if cells:
-            # Change to cells
-            structure = cells.get("structure")
-            if structure:
-                # Case 2 or 3
-                notebook_cell_array_change = structure["array"]
-                start = notebook_cell_array_change["start"]
-                cell_delete_count = notebook_cell_array_change["deleteCount"]
-                if cell_delete_count == 0:
-                    # Case 2
-                    # Cell documents
-                    for cell_document in structure["didOpen"]:
+    
+        # Handle cell changes
+        if "cells" in change:
+            cell_changes = change["cells"]
+        
+            # Handle cell additions
+            if "structure" in cell_changes and "array" in cell_changes["structure"]:
+                array_change = cell_changes["structure"]["array"]
+                if array_change["start"] is not None and array_change["deleteCount"] > 0:
+                    # Cells were deleted
+                    deleted_cells = array_change["deleteCount"]
+                    for i in range(array_change["start"], array_change["start"] + deleted_cells):
+                        cell_uri = notebookDocument["cells"][i]["document"]
+                        workspace.publish_diagnostics(cell_uri, [])
+                        workspace.rm_document(cell_uri)
+            
+                if array_change["items"] is not None:
+                    # Cells were added
+                    for i, cell in enumerate(array_change["items"]):
                         workspace.put_cell_document(
-                            cell_document["uri"],
+                            cell["document"],
                             notebookDocument["uri"],
-                            cell_document["languageId"],
-                            cell_document["text"],
-                            cell_document.get("version"),
+                            cell["languageId"],
+                            cell["text"],
+                            version=cell.get("version")
                         )
-                    # Cell metadata which is added to Notebook
-                    workspace.add_notebook_cells(
-                        notebookDocument["uri"],
-                        notebook_cell_array_change["cells"],
-                        start,
+        
+            # Handle cell text changes
+            if "textContent" in cell_changes:
+                for cell_uri, text_change in cell_changes["textContent"].items():
+                    workspace.update_cell_document(
+                        cell_uri,
+                        text_change,
+                        version=notebookDocument.get("version")
                     )
-                else:
-                    # Case 3
-                    # Cell documents
-                    for cell_document in structure["didClose"]:
-                        workspace.rm_document(cell_document["uri"])
-                        workspace.publish_diagnostics(cell_document["uri"], [])
-                    # Cell metadata which is removed from Notebook
-                    workspace.remove_notebook_cells(
-                        notebookDocument["uri"], start, cell_delete_count
+        
+            # Handle cell metadata changes
+            if "metadata" in cell_changes:
+                for cell_uri, metadata_change in cell_changes["metadata"].items():
+                    workspace.update_cell_metadata(
+                        cell_uri,
+                        metadata_change
                     )
-
-            data = cells.get("data")
-            if data:
-                # Case 4.1
-                for cell in data:
-                    # update NotebookDocument.cells properties
-                    pass
-
-            text_content = cells.get("textContent")
-            if text_content:
-                # Case 4.2
-                for cell in text_content:
-                    cell_uri = cell["document"]["uri"]
-                    # Even though the protocol says that `changes` is an array, we assume that it's always a single
-                    # element array that contains the last change to the cell source.
-                    workspace.update_document(cell_uri, cell["changes"][0])
+    
+        # Trigger linting after changes
         self.lint(notebookDocument["uri"], is_saved=True)
 
     def m_text_document__did_close(self, textDocument=None, **_kwargs):
