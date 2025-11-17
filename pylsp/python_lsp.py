@@ -100,8 +100,6 @@ def start_io_lang_server(rfile, wfile, check_parent_process, handler_class):
 
 
 def start_ws_lang_server(port, check_parent_process, handler_class):
-    if not issubclass(handler_class, PythonLSPServer):
-        raise ValueError("Handler class must be an instance of PythonLSPServer")
 
     # pylint: disable=import-outside-toplevel
 
