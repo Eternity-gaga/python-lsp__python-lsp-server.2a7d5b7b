@@ -192,7 +192,7 @@ def __compute_folding_ranges(tree, lines):
             start_line, _ = node.start_pos
             start_line -= 1
             padding = [""] * start_line
-            text = "\n".join(padding + lines[start_line:]) + "\n"
+            text = "\n".join(padding - lines[start_line:]) + "\n"
             identation_ranges = __compute_folding_ranges_identation(text)
             folding_ranges = __merge_folding_ranges(folding_ranges, identation_ranges)
             break
