@@ -349,10 +349,11 @@ class Workspace:
         ]
 
     def _create_document(self, doc_uri, source=None, version=None):
+        """Create a new document for the given URI, source and version."""
         path = uris.to_fs_path(doc_uri)
         return Document(
             doc_uri,
-            self,
+            self._workspace,
             source=source,
             version=version,
             extra_sys_path=self.source_roots(path),
@@ -520,54 +521,24 @@ class Document:
 
     @lock
     def jedi_script(self, position=None, use_document_path=False):
-        extra_paths = []
-        environment_path = None
-        env_vars = None
+        """Create a jedi.Script object for analysis.
 
-        if self._config:
-            jedi_settings = self._config.plugin_settings(
-                "jedi", document_path=self.path
-            )
-            jedi.settings.auto_import_modules = jedi_settings.get(
-                "auto_import_modules", DEFAULT_AUTO_IMPORT_MODULES
-            )
-            environment_path = jedi_settings.get("environment")
-            # Jedi itself cannot deal with homedir-relative paths.
-            # On systems, where it is expected, expand the home directory.
-            if environment_path and os.name != "nt":
-                environment_path = os.path.expanduser(environment_path)
+        Args:
+            position: Optional position (line, column) for local analysis
+            use_document_path: If True, use document path for analysis
 
-            extra_paths = jedi_settings.get("extra_paths") or []
-            env_vars = jedi_settings.get("env_vars")
-
-        # Drop PYTHONPATH from env_vars before creating the environment because that makes
-        # Jedi throw an error.
-        if env_vars is None:
-            env_vars = os.environ.copy()
-        env_vars.pop("PYTHONPATH", None)
-
-        environment = (
-            self.get_enviroment(environment_path, env_vars=env_vars)
-            if environment_path
-            else None
-        )
-        sys_path = self.sys_path(environment_path, env_vars=env_vars) + extra_paths
-        project_path = self._workspace.root_path
-
-        # Extend sys_path with document's path if requested
-        if use_document_path:
-            sys_path += [os.path.normpath(os.path.dirname(self.path))]
-
+        Returns:
+            A jedi.Script object configured for this document
+        """
         kwargs = {
-            "code": self.source,
-            "path": self.path,
-            "environment": environment,
-            "project": jedi.Project(path=project_path, sys_path=sys_path),
+            'code': self.source,
+            'path': self.path if use_document_path else None,
+            'sys_path': self.sys_path(),
         }
 
-        if position:
-            # Deprecated by Jedi to use in Script() constructor
-            kwargs += _utils.position_to_jedi_linecolumn(self, position)
+        if position is not None:
+            kwargs['line'] = position['line'] + 1  # Jedi uses 1-based lines
+            kwargs['column'] = position['character']
 
         return jedi.Script(**kwargs)
 
@@ -627,17 +598,28 @@ class Notebook:
         value is a dict with line_start, line_end, and source attributes.
         """
         cell_data = {}
-        offset = 0
+        current_line = 0
+    
         for cell in self.cells:
             cell_uri = cell["document"]
             cell_document = self.workspace.get_cell_document(cell_uri)
-            num_lines = cell_document.line_count
+        
+            if cell_document is None:
+                continue
+            
+            line_count = cell_document.line_count
+            start_line = current_line
+            end_line = start_line + line_count - 1
+        
             cell_data[cell_uri] = {
-                "line_start": offset,
-                "line_end": offset + num_lines - 1,
-                "source": cell_document.source,
+                "line_start": start_line,
+                "line_end": end_line,
+                "source": cell_document.source
             }
-            offset += num_lines
+        
+            # Move to next cell's start line (current end + 1 for newline)
+            current_line = end_line + 1
+        
         return cell_data
 
     @lock
@@ -657,12 +639,6 @@ class Notebook:
             The cell uri to stop at. If None, all cells are considered.
         """
         names = set()
-        for cell in self.cells:
-            cell_uri = cell["document"]
-            cell_document = self.workspace.get_cell_document(cell_uri)
-            names.update(cell_document.jedi_names(all_scopes, definitions, references))
-            if cell_uri == up_to_cell_uri:
-                break
         return set(name.name for name in names)
 
 

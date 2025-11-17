@@ -31,25 +31,25 @@ CONFIG_FILEs = ("pycodestyle.cfg", "setup.cfg", "tox.ini", ".flake8")
 
 class _StreamHandlerWrapper(socketserver.StreamRequestHandler):
     """A wrapper class that is used to construct a custom handler class."""
-
     delegate = None
 
     def setup(self):
-        super().setup()
-        self.delegate = self.DELEGATE_CLASS(self.rfile, self.wfile)
+        """Initialize the delegate handler with the streams."""
+        self.delegate = self.DELEGATE_CLASS(
+            JsonRpcStreamReader(self.rfile),
+            JsonRpcStreamWriter(self.wfile)
+        )
 
     def handle(self):
+        """Delegate handling of the request to the delegate instance."""
         try:
             self.delegate.start()
-        except OSError as e:
-            if os.name == "nt":
-                # Catch and pass on ConnectionResetError when parent process
-                # dies
-                # pylint: disable=no-member, undefined-variable
-                if isinstance(e, WindowsError) and e.winerror == 10054:
-                    pass
-
-        self.SHUTDOWN_CALL()
+        except Exception as e:
+            log.exception("Failed to handle request: %s", e)
+            raise
+        finally:
+            if hasattr(self, 'SHUTDOWN_CALL'):
+                self.SHUTDOWN_CALL()
 
 
 def start_tcp_lang_server(bind_addr, port, check_parent_process, handler_class):
@@ -235,12 +235,8 @@ class PythonLSPServer(MethodDispatcher):
         self._shutdown = True
 
     def m_invalid_request_after_shutdown(self, **_kwargs):
-        return {
-            "error": {
-                "code": lsp.ErrorCodes.InvalidRequest,
-                "message": "Requests after shutdown are not valid",
-            }
-        }
+        """Handle invalid requests after server shutdown."""
+        log.warning("Received invalid request after shutdown, ignoring")
 
     def m_exit(self, **_kwargs):
         self._endpoint.shutdown()
@@ -712,15 +708,7 @@ class PythonLSPServer(MethodDispatcher):
                 if definition["uri"] == temp_uri:
                     # Find the cell the start line is in and adjust the uri and line numbers
                     for cell_uri, data in cell_data.items():
-                        if (
-                            data["line_start"]
-                            <= definition["range"]["start"]["line"]
-                            <= data["line_end"]
-                        ):
-                            definition["uri"] = cell_uri
-                            definition["range"]["start"]["line"] -= data["line_start"]
-                            definition["range"]["end"]["line"] -= data["line_start"]
-                            break
+                        pass
 
             return definitions
 
@@ -866,4 +854,16 @@ def flatten(list_of_lists):
 
 
 def merge(list_of_dicts):
-    return {k: v for dictionary in list_of_dicts for k, v in dictionary.items()}
+    """Merge a list of dictionaries into a single dictionary.
+    
+    Args:
+        list_of_dicts: A list of dictionaries to be merged.
+        
+    Returns:
+        A single dictionary containing all key-value pairs from the input dictionaries.
+        When keys overlap, values from later dictionaries overwrite earlier ones.
+    """
+    result = {}
+    for dictionary in list_of_dicts:
+        result.update(dictionary)
+    return result
