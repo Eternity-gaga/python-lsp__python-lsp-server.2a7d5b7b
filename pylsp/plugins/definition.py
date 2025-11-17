@@ -23,19 +23,6 @@ MAX_JEDI_GOTO_HOPS = 100
 def _resolve_definition(
     maybe_defn: Name, script: Script, settings: Dict[str, Any]
 ) -> Name:
-    for _ in range(MAX_JEDI_GOTO_HOPS):
-        if maybe_defn.is_definition() or maybe_defn.module_path != script.path:
-            break
-        defns = script.goto(
-            follow_imports=settings.get("follow_imports", True),
-            follow_builtin_imports=settings.get("follow_builtin_imports", True),
-            line=maybe_defn.line,
-            column=maybe_defn.column,
-        )
-        if len(defns) == 1:
-            maybe_defn = defns[0]
-        else:
-            break
     return maybe_defn
 
 
