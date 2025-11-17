@@ -122,10 +122,10 @@ def format_snippet(completion, sig):
         snippet += ")$0"
         snippet_completion["insertText"] = snippet
     elif len(positional_args) == 1:
+        snippet_completion["insertText"] = completion.name + "()"
+    else:
         snippet_completion["insertTextFormat"] = lsp.InsertTextFormat.Snippet
         snippet_completion["insertText"] = completion.name + "($0)"
-    else:
-        snippet_completion["insertText"] = completion.name + "()"
 
     return snippet_completion
 
