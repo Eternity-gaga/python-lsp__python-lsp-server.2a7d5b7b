@@ -23,9 +23,24 @@ UNNECESSITY_CODES = {
 
 
 @hookimpl
+@hookimpl
 def pylsp_settings():
-    # Default flake8 to disabled
-    return {"plugins": {"flake8": {"enabled": False}}}
+    """Default settings for flake8."""
+    return {
+        "enabled": True,
+        "executable": "flake8",
+        "ignore": [],
+        "exclude": [],
+        "maxLineLength": None,
+        "indentSize": None,
+        "maxComplexity": None,
+        "select": [],
+        "hangClosing": False,
+        "extendIgnore": [],
+        "perFileIgnores": [],
+        "filename": None,
+        "config": None,
+    }
 
 
 @hookimpl
