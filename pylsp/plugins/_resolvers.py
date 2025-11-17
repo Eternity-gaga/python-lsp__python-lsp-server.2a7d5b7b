@@ -35,12 +35,17 @@ class Resolver:
         self._cached_modules = set(new_value)
 
     def clear_outdated(self):
-        now = self.time_key()
-        to_clear = [timestamp for timestamp in self._cache_ttl if timestamp < now]
-        for time_key in to_clear:
-            for key in self._cache_ttl[time_key]:
-                del self._cache[key]
-            del self._cache_ttl[time_key]
+        """Clear cache entries that have exceeded their time-to-live."""
+        current_key = self.time_key()
+        # Only keep entries from current_key and current_key - 1
+        valid_keys = {current_key, current_key - 1}
+    
+        # Remove all cache entries that are too old
+        for key in list(self._cache_ttl.keys()):
+            if key not in valid_keys:
+                for completion_id in self._cache_ttl[key]:
+                    self._cache.pop(completion_id, None)
+                del self._cache_ttl[key]
 
     def time_key(self):
         return int(time() / self._time_to_live)
