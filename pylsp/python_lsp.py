@@ -837,7 +837,6 @@ class PythonLSPServer(MethodDispatcher):
             new_workspace._docs[uri] = doc
 
     def m_workspace__did_change_watched_files(self, changes=None, **_kwargs):
-        changed_py_files = set()
         config_changed = False
         for d in changes or []:
             if d["uri"].endswith(PYTHON_FILE_EXTENSIONS):
