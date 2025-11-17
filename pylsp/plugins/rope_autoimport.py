@@ -146,29 +146,6 @@ def _process_statements(
         score = _get_score(
             suggestion.source, suggestion.import_statement, suggestion.name, word
         )
-        if score > _score_max:
-            continue
-        # TODO make this markdown
-        if feature == "completions":
-            yield {
-                "label": suggestion.name,
-                "kind": suggestion.itemkind,
-                "sortText": _sort_import(score),
-                "data": {"doc_uri": doc_uri},
-                "detail": _document(suggestion.import_statement),
-                "additionalTextEdits": [edit],
-            }
-        elif feature == "code_actions":
-            yield {
-                "title": suggestion.import_statement,
-                "kind": "quickfix",
-                "edit": {"changes": {doc_uri: [edit]}},
-                # data is a supported field for codeAction responses
-                # See https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#textDocument_codeAction  # pylint: disable=line-too-long
-                "data": {"sortText": _sort_import(score)},
-            }
-        else:
-            raise ValueError(f"Unknown feature: {feature}")
 
 
 def get_names(script: Script) -> Set[str]:
