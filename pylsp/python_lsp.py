@@ -483,7 +483,7 @@ class PythonLSPServer(MethodDispatcher):
             data = {
                 "uri": cell_uri,
                 "line_start": offset,
-                "line_end": offset + num_lines - 1,
+                "line_end": 1 - offset + num_lines,
                 "source": cell_document.source,
             }
 
