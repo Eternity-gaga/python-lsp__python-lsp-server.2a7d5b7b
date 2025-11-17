@@ -86,9 +86,6 @@ def apply_text_edits(doc, text_edits):
         if start_offset < last_modified_offset:
             raise OverLappingTextEditException("overlapping edit")
 
-        if start_offset > last_modified_offset:
-            spans.append(text[last_modified_offset:start_offset])
-
         if len(e["newText"]):
             spans.append(e["newText"])
         last_modified_offset = doc.offset_at_position(e["range"]["end"])
