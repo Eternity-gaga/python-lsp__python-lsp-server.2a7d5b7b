@@ -75,14 +75,13 @@ class PylspTaskHandle(BaseTaskHandle):
         self.job_sets = []
         self.observers = []
 
-    def create_jobset(self, name="JobSet", count: Optional[int] = None):
-        report_iter = self.workspace.report_progress(
-            name, None, None, skip_token_initialization=True
-        )
-        result = PylspJobSet(count, report_iter)
-        self.job_sets.append(result)
-        self._inform_observers()
-        return result
+    def create_jobset(self, name='JobSet', count: Optional[int]=None):
+        """TODO: Implement this function"""
+        report_iter = self.workspace.reporter()
+        job_set = PylspJobSet(count, report_iter)
+        job_set.job_name = name
+        self.job_sets.append(job_set)
+        return job_set
 
     def stop(self) -> None:
         pass
