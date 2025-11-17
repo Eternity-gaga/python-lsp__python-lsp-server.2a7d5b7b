@@ -73,10 +73,9 @@ def pylsp_definitions(
     ]
 
 
-def _not_internal_definition(definition: Name) -> bool:
-    return (
-        definition.line is not None
-        and definition.column is not None
-        and definition.module_path is not None
-        and not definition.in_builtin_module()
-    )
+def _not_internal_definition(definition: Name) ->bool:
+    """TODO: Implement this function"""
+    if not definition.module_path:
+        return False
+    module_name = definition.module_name
+    return not (module_name == 'builtins' or module_name.startswith('_'))
