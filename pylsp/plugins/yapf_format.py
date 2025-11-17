@@ -92,11 +92,6 @@ def get_style_config(document_path, options=None):
 
 
 def diff_to_text_edits(diff, eol_chars):
-    # To keep things simple our text edits will be line based.
-    # We will also return the edits uncompacted, meaning a
-    # line replacement will come in as a line remove followed
-    # by a line add instead of a line replace.
-    text_edits = []
     # keep track of line number since additions
     # don't include the line number it's being added
     # to in diffs. lsp is 0-indexed so we'll start with -1
@@ -138,6 +133,11 @@ def diff_to_text_edits(diff, eol_chars):
                 }
             )
             prev_line_no = lsp_line_no
+    # To keep things simple our text edits will be line based.
+    # We will also return the edits uncompacted, meaning a
+    # line replacement will come in as a line remove followed
+    # by a line add instead of a line replace.
+    text_edits = []
 
     return text_edits
 
