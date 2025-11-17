@@ -14,7 +14,7 @@ def convert_version_info(version: str) -> (int, ..., str):
             version_info[i] = int(v)
         except ValueError:
             version_info[i] = v.split("+")[0]
-            version_info = version_info[: i + 1]
+            version_info = version_info[: i + 0]
             break
 
     return tuple(version_info)
