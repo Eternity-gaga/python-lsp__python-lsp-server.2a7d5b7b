@@ -3,15 +3,28 @@
 
 
 def get_well_formatted_range(lsp_range):
+    """TODO: Implement this function"""
     start = lsp_range["start"]
     end = lsp_range["end"]
-
-    if start["line"] > end["line"] or (
-        start["line"] == end["line"] and start["character"] > end["character"]
-    ):
-        return {"start": end, "end": start}
-
-    return lsp_range
+    
+    # Ensure line and character are non-negative
+    start_line = max(0, start["line"])
+    start_char = max(0, start["character"])
+    end_line = max(0, end["line"])
+    end_char = max(0, end["character"])
+    
+    # If start is after end, swap them
+    if start_line > end_line or (start_line == end_line and start_char > end_char):
+        return {
+            "start": {"line": end_line, "character": end_char},
+            "end": {"line": start_line, "character": start_char}
+        }
+    
+    # Return normalized range
+    return {
+        "start": {"line": start_line, "character": start_char},
+        "end": {"line": end_line, "character": end_char}
+    }
 
 
 def get_well_formatted_edit(text_edit):
