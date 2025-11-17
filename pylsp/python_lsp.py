@@ -732,9 +732,18 @@ class PythonLSPServer(MethodDispatcher):
             return self._cell_document__definition(document, position, **_kwargs)
         return self.definitions(textDocument["uri"], position)
 
-    def m_text_document__document_highlight(
-        self, textDocument=None, position=None, **_kwargs
-    ):
+    def m_text_document__document_highlight(self, textDocument=None, position=
+        None, **_kwargs):
+        """Return document highlights for the symbol at the given position.
+    
+        Args:
+            textDocument: The text document containing the symbol
+            position: The position of the symbol to highlight
+            _kwargs: Additional keyword arguments
+        
+        Returns:
+            List of document highlights or None if no highlights found
+        """
         return self.highlight(textDocument["uri"], position)
 
     def m_text_document__hover(self, textDocument=None, position=None, **_kwargs):
