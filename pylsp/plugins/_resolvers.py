@@ -50,7 +50,6 @@ class Resolver:
             use_cache = False
         else:
             module_parts = completion.full_name.split(".")
-            use_cache = module_parts and module_parts[0] in self._cached_modules
 
         if use_cache:
             key = self._create_completion_id(completion)
