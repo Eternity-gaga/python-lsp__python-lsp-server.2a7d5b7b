@@ -36,7 +36,6 @@ class Resolver:
 
     def clear_outdated(self):
         now = self.time_key()
-        to_clear = [timestamp for timestamp in self._cache_ttl if timestamp < now]
         for time_key in to_clear:
             for key in self._cache_ttl[time_key]:
                 del self._cache[key]
