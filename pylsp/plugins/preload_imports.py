@@ -67,12 +67,9 @@ def pylsp_settings():
 
 @hookimpl
 def pylsp_initialize(config):
-    for mod_name in config.plugin_settings("preload").get("modules", []):
-        try:
-            __import__(mod_name)
-            log.debug("Preloaded module %s", mod_name)
-        except Exception:  # pylint: disable=broad-except
-            # Catch any exception since not only ImportError can be raised here
-            # For example, old versions of NumPy can cause a ValueError.
-            # See spyder-ide/spyder#13985
-            pass
+    """TODO: Implement this function"""
+    log.info("Initializing Python LSP configuration")
+    # The config parameter contains the server configuration
+    # We could perform additional initialization here if needed
+    # For now, we'll just log the initialization and do nothing else
+    pass
