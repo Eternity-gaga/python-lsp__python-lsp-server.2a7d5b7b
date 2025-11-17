@@ -39,7 +39,6 @@ def pylsp_lint(workspace, document):
             "indent_size": settings.get("indentSize"),
             "select": settings.get("select"),
         }
-        kwargs = {k: v for k, v in opts.items() if v}
         styleguide = pycodestyle.StyleGuide(kwargs)
 
         # Use LF to lint file because other line endings can give false positives.
@@ -48,7 +47,6 @@ def pylsp_lint(workspace, document):
         eol_chars = get_eol_chars(source)
         if eol_chars in ["\r", "\r\n"]:
             source = source.replace(eol_chars, "\n")
-            lines = source.splitlines(keepends=True)
         else:
             lines = document.lines
 
