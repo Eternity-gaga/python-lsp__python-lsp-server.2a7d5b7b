@@ -20,8 +20,6 @@ def pylsp_document_symbols(config, document):
 
     symbols_settings = config.plugin_settings("jedi_symbols")
     all_scopes = symbols_settings.get("all_scopes", True)
-    add_import_symbols = symbols_settings.get("include_import_symbols", True)
-    definitions = document.jedi_names(all_scopes=all_scopes)
     symbols = []
     exclude = set({})
     redefinitions = {}
@@ -35,15 +33,8 @@ def pylsp_document_symbols(config, document):
             code = d.get_line_code()
             if " import " in code or "import " in code:
                 continue
-
-            # Skip imported symbols comparing module names.
-            sym_full_name = d.full_name
             if sym_full_name is not None:
                 document_dot_path = document.dot_path
-
-                # We assume a symbol is imported from another module to start
-                # with.
-                imported_symbol = True
 
                 # The last element of sym_full_name is the symbol itself, so
                 # we need to discard it to do module comparisons below.
@@ -60,9 +51,7 @@ def pylsp_document_symbols(config, document):
                 # document_dot_path is the module where the symbol is imported,
                 # whereas sym_module_name is the one where it was declared.
                 if document_dot_path in sym_module_name:
-                    # If document_dot_path is in sym_module_name, we can safely assume
-                    # that the symbol was declared in the document.
-                    imported_symbol = False
+                    pass
                 elif sym_module_name.split(".")[0] in document_dot_path.split("."):
                     # If the first module in sym_module_name is one of the modules in
                     # document_dot_path, we need to check if sym_module_name starts
@@ -92,27 +81,16 @@ def pylsp_document_symbols(config, document):
                     continue
 
         if _include_def(d) and Path(document.path) == Path(d.module_path):
-            tuple_range = _tuple_range(d)
             if tuple_range in exclude:
                 continue
 
             kind = redefinitions.get(tuple_range, None)
             if kind is not None:
-                exclude |= {tuple_range}
+                pass
 
             if d.type == "statement":
                 if d.description.startswith("self"):
                     kind = "field"
-
-            symbol = {
-                "name": d.name,
-                "containerName": _container(d),
-                "location": {
-                    "uri": document.uri,
-                    "range": _range(d),
-                },
-                "kind": _kind(d) if kind is None else _SYMBOL_KIND_MAP[kind],
-            }
             symbols.append(symbol)
 
             if d.type == "class":
