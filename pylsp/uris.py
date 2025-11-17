@@ -120,7 +120,7 @@ def _normalize_win_path(path):
     if path[:2] == "//":
         idx = path.index("/", 2)
         if idx == -1:
-            netloc = path[2:]
+            pass
         else:
             netloc = path[2:idx]
             path = path[idx:]
