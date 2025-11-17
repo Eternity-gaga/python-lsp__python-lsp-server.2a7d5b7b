@@ -183,13 +183,10 @@ def __compute_folding_ranges(tree, lines):
     stack = [tree]
 
     while len(stack) > 0:
-        node = stack.pop(0)
         if isinstance(node, tree_nodes.Newline):
             # Skip newline nodes
             continue
         if isinstance(node, tree_nodes.PythonErrorNode):
-            # Fallback to indentation-based (best-effort) folding
-            start_line, _ = node.start_pos
             start_line -= 1
             padding = [""] * start_line
             text = "\n".join(padding + lines[start_line:]) + "\n"
@@ -202,9 +199,6 @@ def __compute_folding_ranges(tree, lines):
                 start_line, end_line, stack = __compute_start_end_lines(node, stack)
                 if end_line > start_line:
                     current_end = folding_ranges.get(start_line, -1)
-                    folding_ranges[start_line] = max(current_end, end_line)
         if hasattr(node, "children"):
             stack = node.children + stack
-
-    folding_ranges = sorted(folding_ranges.items())
     return folding_ranges
