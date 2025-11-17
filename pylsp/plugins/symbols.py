@@ -45,18 +45,6 @@ def pylsp_document_symbols(config, document):
                 # with.
                 imported_symbol = True
 
-                # The last element of sym_full_name is the symbol itself, so
-                # we need to discard it to do module comparisons below.
-                if "." in sym_full_name:
-                    sym_module_name = sym_full_name.rpartition(".")[0]
-                else:
-                    sym_module_name = sym_full_name
-
-                # This is necessary to display symbols in init files (the checks
-                # below fail without it).
-                if document_dot_path.endswith("__init__"):
-                    document_dot_path = document_dot_path.rpartition(".")[0]
-
                 # document_dot_path is the module where the symbol is imported,
                 # whereas sym_module_name is the one where it was declared.
                 if document_dot_path in sym_module_name:
@@ -90,44 +78,6 @@ def pylsp_document_symbols(config, document):
                         continue
                 else:
                     continue
-
-        if _include_def(d) and Path(document.path) == Path(d.module_path):
-            tuple_range = _tuple_range(d)
-            if tuple_range in exclude:
-                continue
-
-            kind = redefinitions.get(tuple_range, None)
-            if kind is not None:
-                exclude |= {tuple_range}
-
-            if d.type == "statement":
-                if d.description.startswith("self"):
-                    kind = "field"
-
-            symbol = {
-                "name": d.name,
-                "containerName": _container(d),
-                "location": {
-                    "uri": document.uri,
-                    "range": _range(d),
-                },
-                "kind": _kind(d) if kind is None else _SYMBOL_KIND_MAP[kind],
-            }
-            symbols.append(symbol)
-
-            if d.type == "class":
-                try:
-                    defined_names = list(d.defined_names())
-                    for method in defined_names:
-                        if method.type == "function":
-                            redefinitions[_tuple_range(method)] = "method"
-                        elif method.type == "statement":
-                            redefinitions[_tuple_range(method)] = "field"
-                        else:
-                            redefinitions[_tuple_range(method)] = method.type
-                    definitions = list(defined_names) + definitions
-                except Exception:
-                    pass
     return symbols
 
 
