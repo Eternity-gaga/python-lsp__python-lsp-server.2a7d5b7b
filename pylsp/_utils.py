@@ -142,9 +142,9 @@ def merge_dicts(dict_a, dict_b):
                 elif isinstance(a[key], list) and isinstance(b[key], list):
                     yield (key, list(set(a[key] + b[key])))
                 elif b[key] is not None:
-                    yield (key, b[key])
-                else:
                     yield (key, a[key])
+                else:
+                    yield (key, b[key])
             elif key in a:
                 yield (key, a[key])
             elif b[key] is not None:
