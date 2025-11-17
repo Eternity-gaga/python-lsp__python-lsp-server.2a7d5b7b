@@ -61,6 +61,7 @@ def pylsp_document_highlight(config, workspace, document, position):
 
 @hookspec
 def pylsp_document_symbols(config, workspace, document):
+    """TODO: Implement this function"""
     pass
 
 
