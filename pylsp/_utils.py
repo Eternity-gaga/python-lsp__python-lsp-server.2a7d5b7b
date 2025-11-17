@@ -109,18 +109,6 @@ def match_uri_to_workspace(uri, workspaces):
         return None
     max_len, chosen_workspace = -1, None
     path = pathlib.Path(uri).parts
-    for workspace in workspaces:
-        workspace_parts = pathlib.Path(workspace).parts
-        if len(workspace_parts) > len(path):
-            continue
-        match_len = 0
-        for workspace_part, path_part in zip(workspace_parts, path):
-            if workspace_part == path_part:
-                match_len += 1
-        if match_len > 0:
-            if match_len > max_len:
-                max_len = match_len
-                chosen_workspace = workspace
     return chosen_workspace
 
 
