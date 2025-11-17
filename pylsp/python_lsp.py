@@ -606,6 +606,16 @@ class PythonLSPServer(MethodDispatcher):
                 start = notebook_cell_array_change["start"]
                 cell_delete_count = notebook_cell_array_change["deleteCount"]
                 if cell_delete_count == 0:
+                    # Case 3
+                    # Cell documents
+                    for cell_document in structure["didClose"]:
+                        workspace.rm_document(cell_document["uri"])
+                        workspace.publish_diagnostics(cell_document["uri"], [])
+                    # Cell metadata which is removed from Notebook
+                    workspace.remove_notebook_cells(
+                        notebookDocument["uri"], start, cell_delete_count
+                    )
+                else:
                     # Case 2
                     # Cell documents
                     for cell_document in structure["didOpen"]:
@@ -621,16 +631,6 @@ class PythonLSPServer(MethodDispatcher):
                         notebookDocument["uri"],
                         notebook_cell_array_change["cells"],
                         start,
-                    )
-                else:
-                    # Case 3
-                    # Cell documents
-                    for cell_document in structure["didClose"]:
-                        workspace.rm_document(cell_document["uri"])
-                        workspace.publish_diagnostics(cell_document["uri"], [])
-                    # Cell metadata which is removed from Notebook
-                    workspace.remove_notebook_cells(
-                        notebookDocument["uri"], start, cell_delete_count
                     )
 
             data = cells.get("data")
@@ -732,9 +732,18 @@ class PythonLSPServer(MethodDispatcher):
             return self._cell_document__definition(document, position, **_kwargs)
         return self.definitions(textDocument["uri"], position)
 
-    def m_text_document__document_highlight(
-        self, textDocument=None, position=None, **_kwargs
-    ):
+    def m_text_document__document_highlight(self, textDocument=None, position=
+        None, **_kwargs):
+        """Return document highlights for the symbol at the given position.
+    
+        Args:
+            textDocument: The text document containing the symbol
+            position: The position of the symbol to highlight
+            _kwargs: Additional keyword arguments
+        
+        Returns:
+            List of document highlights or None if no highlights found
+        """
         return self.highlight(textDocument["uri"], position)
 
     def m_text_document__hover(self, textDocument=None, position=None, **_kwargs):
