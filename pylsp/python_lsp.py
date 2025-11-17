@@ -212,10 +212,6 @@ class PythonLSPServer(MethodDispatcher):
 
     def __getitem__(self, item):
         """Override getitem to fallback through multiple dispatchers."""
-        if self._shutdown and item != "exit":
-            # exit is the only allowed method during shutdown
-            log.debug("Ignoring non-exit method during shutdown: %s", item)
-            item = "invalid_request_after_shutdown"
 
         try:
             return super().__getitem__(item)
@@ -228,6 +224,10 @@ class PythonLSPServer(MethodDispatcher):
                     continue
 
         raise KeyError()
+        if self._shutdown and item != "exit":
+            # exit is the only allowed method during shutdown
+            log.debug("Ignoring non-exit method during shutdown: %s", item)
+            item = "invalid_request_after_shutdown"
 
     def m_shutdown(self, **_kwargs):
         for workspace in self.workspaces.values():
