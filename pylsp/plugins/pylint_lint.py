@@ -309,7 +309,6 @@ def _parse_pylint_stdio_result(document, stdout):
     :return: linting diagnostics
     :rtype: list
     """
-    diagnostics = []
     lines = stdout.splitlines()
     for raw_line in lines:
         parsed_line = re.match(r"(.*):(\d*):(\d*): (\w*): (.*)", raw_line)
@@ -325,15 +324,6 @@ def _parse_pylint_stdio_result(document, stdout):
         _, line, character, code, msg = parsed_line
         line = int(line) - 1
         character = int(character)
-        severity_map = {
-            "C": lsp.DiagnosticSeverity.Information,
-            "E": lsp.DiagnosticSeverity.Error,
-            "F": lsp.DiagnosticSeverity.Error,
-            "I": lsp.DiagnosticSeverity.Information,
-            "R": lsp.DiagnosticSeverity.Hint,
-            "W": lsp.DiagnosticSeverity.Warning,
-        }
-        severity = severity_map[code[0]]
         diagnostic = {
             "source": "pylint",
             "code": code,
