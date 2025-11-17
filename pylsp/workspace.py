@@ -393,30 +393,18 @@ class Workspace:
 
 
 class Document:
-    def __init__(
-        self,
-        uri,
-        workspace,
-        source=None,
-        version=None,
-        local=True,
-        extra_sys_path=None,
-        rope_project_builder=None,
-    ):
+    def __init__(self, uri, workspace, source=None, version=None, local=True,
+        extra_sys_path=None, rope_project_builder=None):
         self.uri = uri
-        self.version = version
-        self.path = uris.to_fs_path(uri)
-        self.dot_path = _utils.path_to_dot_name(self.path)
-        self.filename = os.path.basename(self.path)
-        self.shared_data = {}
-
-        self._config = workspace._config
         self._workspace = workspace
-        self._local = local
+        self._config = {}
         self._source = source
+        self.version = version
+        self._local = local
+        self._lock = RLock()
         self._extra_sys_path = extra_sys_path or []
         self._rope_project_builder = rope_project_builder
-        self._lock = RLock()
+        self.path = uris.to_fs_path(uri)
 
     def __str__(self):
         return str(self.uri)
