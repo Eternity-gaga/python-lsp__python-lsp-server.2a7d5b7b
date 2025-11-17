@@ -137,9 +137,9 @@ class Workspace:
             doc_uri, source=source, version=version
         )
 
-    def put_notebook_document(
-        self, doc_uri, notebook_type, cells, version=None, metadata=None
-    ):
+    def put_notebook_document(self, doc_uri, notebook_type, cells, version=None,
+        metadata=None):
+        """Create or update a notebook document in the workspace."""
         self._docs[doc_uri] = self._create_notebook_document(
             doc_uri, notebook_type, cells, version, metadata
         )
@@ -438,8 +438,7 @@ class Document:
     @lock
     def source(self):
         if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
+            pass
         return self._source
 
     def update_config(self, settings):
