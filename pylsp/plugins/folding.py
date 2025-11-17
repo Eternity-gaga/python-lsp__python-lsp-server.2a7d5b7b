@@ -66,42 +66,47 @@ def __match_identation_stack(
 
 
 def __compute_folding_ranges_identation(text):
+    """TODO: Implement this function"""
     lines = text.splitlines()
-    folding_ranges = []
+    folding_ranges = {}
     identation_stack = []
     level_limits = {}
-    current_level = 0
-    current_line = 0
-    while lines[current_line] == "":
-        current_line += 1
-    for i, line in enumerate(lines):
-        if i < current_line:
-            continue
-        i += 1
-        identation_match = IDENTATION_REGEX.match(line)
-        if identation_match is not None:
-            whitespace = identation_match.group(1)
-            level = len(whitespace)
-            if level > current_level:
-                level_limits[current_level] = current_line
-                identation_stack.insert(0, current_level)
-                current_level = level
-            elif level < current_level:
-                identation_stack, folding_ranges = __match_identation_stack(
-                    identation_stack, level, level_limits, folding_ranges, current_line
+    
+    for current_line, line in enumerate(lines, 1):
+        match = IDENTATION_REGEX.match(line)
+        if not match:
+            # Empty line or no indentation
+            if identation_stack:
+                folding_ranges = __empty_identation_stack(
+                    identation_stack, level_limits, current_line - 1, folding_ranges
                 )
-                current_level = level
+            continue
+            
+        level = len(match.group(1))
+        
+        if not identation_stack:
+            identation_stack.append(level)
+            level_limits[level] = current_line
         else:
-            folding_ranges = __empty_identation_stack(
-                identation_stack, level_limits, current_line, folding_ranges
-            )
-            current_level = 0
-        if line.strip() != "":
-            current_line = i
-    folding_ranges = __empty_identation_stack(
-        identation_stack, level_limits, current_line, folding_ranges
-    )
-    return dict(folding_ranges)
+            upper_level = identation_stack[0]
+            if level > upper_level:
+                identation_stack.insert(0, level)
+                level_limits[level] = current_line
+            elif level < upper_level:
+                identation_stack, folding_ranges = __match_identation_stack(
+                    identation_stack, level, level_limits, folding_ranges, current_line - 1
+                )
+                if level not in identation_stack:
+                    identation_stack.insert(0, level)
+                    level_limits[level] = current_line
+    
+    # Handle remaining ranges at end of file
+    if identation_stack:
+        folding_ranges = __empty_identation_stack(
+            identation_stack, level_limits, len(lines), folding_ranges
+        )
+    
+    return folding_ranges
 
 
 def __check_if_node_is_valid(node):
