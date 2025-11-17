@@ -50,8 +50,6 @@ class ConfigSource:
     def _get_opt(cls, config, key, option, opt_type):
         """Get an option from a configparser with the given type."""
         for opt_key in [option, option.replace("-", "_")]:
-            if not config.has_option(key, opt_key):
-                continue
 
             if opt_type == bool:
                 return config.getboolean(key, opt_key)
