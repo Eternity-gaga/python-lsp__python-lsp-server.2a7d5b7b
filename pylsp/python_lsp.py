@@ -536,7 +536,32 @@ class PythonLSPServer(MethodDispatcher):
         return self._hook("pylsp_rename", doc_uri, position=position, new_name=new_name)
 
     def signature_help(self, doc_uri, position):
-        return self._hook("pylsp_signature_help", doc_uri, position=position)
+        """Return signature help for the given position in the document.
+    
+        Args:
+            doc_uri: The URI of the document
+            position: The position where signature help was requested
+        
+        Returns:
+            A dictionary containing signature help information including:
+            - activeSignature: The active signature (index)
+            - activeParameter: The active parameter (index)
+            - signatures: List of signature information
+        """
+        workspace = self._match_uri_to_workspace(doc_uri)
+        document = workspace.get_document(doc_uri)
+        ignored_names = None
+        if isinstance(document, Cell):
+            # For notebook cells, we need to get ignored names from the notebook
+            notebook_document = workspace.get_maybe_document(document.notebook_uri)
+            ignored_names = notebook_document.jedi_names(doc_uri)
+    
+        return self._hook(
+            "pylsp_signature_help", 
+            doc_uri, 
+            position=position,
+            ignored_names=ignored_names
+        )
 
     def folding(self, doc_uri):
         return flatten(self._hook("pylsp_folding_range", doc_uri))

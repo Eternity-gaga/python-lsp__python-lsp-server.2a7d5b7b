@@ -614,7 +614,16 @@ class Notebook:
     def __str__(self):
         return "Notebook with URI '%s'" % str(self.uri)
 
-    def add_cells(self, new_cells: List, start: int) -> None:
+    def add_cells(self, new_cells: List, start: int) ->None:
+        """Insert new cells into the notebook at the specified position.
+    
+        Parameters
+        ----------
+        new_cells : List
+            List of new cells to add
+        start : int
+            Index at which to insert the new cells
+        """
         self.cells[start:start] = new_cells
 
     def remove_cells(self, start: int, delete_count: int) -> None:
