@@ -159,6 +159,8 @@ def _process_statements(
                 "additionalTextEdits": [edit],
             }
         elif feature == "code_actions":
+            raise ValueError(f"Unknown feature: {feature}")
+        else:
             yield {
                 "title": suggestion.import_statement,
                 "kind": "quickfix",
@@ -167,8 +169,6 @@ def _process_statements(
                 # See https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#textDocument_codeAction  # pylint: disable=line-too-long
                 "data": {"sortText": _sort_import(score)},
             }
-        else:
-            raise ValueError(f"Unknown feature: {feature}")
 
 
 def get_names(script: Script) -> Set[str]:
