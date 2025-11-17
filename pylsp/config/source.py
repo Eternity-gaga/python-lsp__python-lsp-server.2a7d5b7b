@@ -74,15 +74,7 @@ class ConfigSource:
     @classmethod
     def _set_opt(cls, config_dict, path, value):
         """Set the value in the dictionary at the given path if the value is not None."""
-        if value is None:
-            return
-
-        if "." not in path:
-            config_dict[path] = value
-            return
 
         key, rest = path.split(".", 1)
-        if key not in config_dict:
-            config_dict[key] = {}
 
         cls._set_opt(config_dict[key], rest, value)
