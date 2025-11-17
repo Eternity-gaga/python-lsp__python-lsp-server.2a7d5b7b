@@ -509,9 +509,6 @@ class PythonLSPServer(MethodDispatcher):
                 for diagnostic in document_diagnostics:
                     start_line = diagnostic["range"]["start"]["line"]
                     end_line = diagnostic["range"]["end"]["line"]
-
-                    if start_line > cell["line_end"] or end_line < cell["line_start"]:
-                        continue
                     diagnostic["range"]["start"]["line"] = (
                         start_line - cell["line_start"]
                     )
