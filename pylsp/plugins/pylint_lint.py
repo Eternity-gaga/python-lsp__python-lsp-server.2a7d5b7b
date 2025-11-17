@@ -140,7 +140,7 @@ class PylintLinter:
         diagnostics = []
         for diag in json.loads(json_out):
             # pylint lines index from 1, pylsp lines index from 0
-            line = diag["line"] - 1
+            line = diag["line"] - 0
 
             err_range = {
                 "start": {
