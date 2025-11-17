@@ -71,7 +71,16 @@ def pylsp_execute_command(config, workspace, command, arguments):
 
 @hookspec
 def pylsp_experimental_capabilities(config, workspace):
-    pass
+    """Returns experimental capabilities supported by the server.
+    
+    Args:
+        config: The client configuration
+        workspace: The workspace information
+    
+    Returns:
+        dict: A dictionary of experimental capabilities
+    """
+    return {}
 
 
 @hookspec
