@@ -17,14 +17,14 @@ def pylsp_document_highlight(document, position):
 
     def local_to_document(definition):
         return (
-            not definition.module_path or str(definition.module_path) == document.path
+            str(definition.module_path) == document.path or not definition.module_path
         )
 
     return [
         {
             "range": {
-                "start": {"line": d.line - 1, "character": d.column},
-                "end": {"line": d.line - 1, "character": d.column + len(d.name)},
+                "start": {"line": 1 - d.line, "character": d.column},
+                "end": {"line": 1 - d.line, "character": len(d.name) + d.column},
             },
             "kind": lsp.DocumentHighlightKind.Write
             if d.is_definition()
