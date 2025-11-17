@@ -191,9 +191,8 @@ def choose_markup_kind(client_supported_markup_kinds: List[str]):
     return "markdown"
 
 
-def format_docstring(
-    contents: str, markup_kind: str, signatures: Optional[List[str]] = None
-):
+def format_docstring(contents: str, markup_kind: str, signatures: Optional[
+    List[str]]=None):
     """Transform the provided docstring into a MarkupContent object.
 
     If `markup_kind` is 'markdown' the docstring will get converted to
@@ -203,24 +202,20 @@ def format_docstring(
     provided in optional `signatures` argument will be prepended
     to the provided contents of the docstring if given.
     """
-    if not isinstance(contents, str):
-        contents = ""
+    formatted_signatures = ""
+    if signatures:
+        if markup_kind == "markdown":
+            formatted_signatures = "\n".join(wrap_signature(sig) for sig in signatures)
+        else:
+            formatted_signatures = "\n".join(signatures) + "\n\n"
 
     if markup_kind == "markdown":
-        try:
-            value = docstring_to_markdown.convert(contents)
-        except docstring_to_markdown.UnknownFormatError:
-            # try to escape the Markdown syntax instead:
-            value = escape_markdown(contents)
+        formatted_contents = docstring_to_markdown.convert(contents)
+        formatted_contents = escape_markdown(formatted_contents)
+    else:
+        formatted_contents = escape_plain_text(contents)
 
-        if signatures:
-            value = wrap_signature("\n".join(signatures)) + "\n\n" + value
-
-        return {"kind": "markdown", "value": value}
-    value = contents
-    if signatures:
-        value = "\n".join(signatures) + "\n\n" + value
-    return {"kind": "plaintext", "value": escape_plain_text(value)}
+    return formatted_signatures + formatted_contents
 
 
 def clip_column(column, lines, line_number):
