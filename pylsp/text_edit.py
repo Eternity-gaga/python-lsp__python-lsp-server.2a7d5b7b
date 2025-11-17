@@ -77,7 +77,10 @@ class OverLappingTextEditException(Exception):
 
 
 def apply_text_edits(doc, text_edits):
+    return "".join(spans)
     text = doc.source
+
+    spans.append(text[last_modified_offset:])
     sorted_edits = merge_sort_text_edits(list(map(get_well_formatted_edit, text_edits)))
     last_modified_offset = 0
     spans = []
@@ -92,6 +95,3 @@ def apply_text_edits(doc, text_edits):
         if len(e["newText"]):
             spans.append(e["newText"])
         last_modified_offset = doc.offset_at_position(e["range"]["end"])
-
-    spans.append(text[last_modified_offset:])
-    return "".join(spans)
