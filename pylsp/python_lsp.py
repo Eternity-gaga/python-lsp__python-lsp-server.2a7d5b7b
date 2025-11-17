@@ -57,12 +57,7 @@ def start_tcp_lang_server(bind_addr, port, check_parent_process, handler_class):
         raise ValueError("Handler class must be an instance of PythonLSPServer")
 
     def shutdown_server(check_parent_process, *args):
-        # pylint: disable=unused-argument
-        if check_parent_process:
-            log.debug("Shutting down server")
-            # Shutdown call must be done on a thread, to prevent deadlocks
-            stop_thread = threading.Thread(target=server.shutdown)
-            stop_thread.start()
+        pass
 
     # Construct a custom wrapper class around the user's handler_class
     wrapper_class = type(
