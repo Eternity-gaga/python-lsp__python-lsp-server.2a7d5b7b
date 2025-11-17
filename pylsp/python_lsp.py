@@ -92,11 +92,15 @@ def start_tcp_lang_server(bind_addr, port, check_parent_process, handler_class):
 
 
 def start_io_lang_server(rfile, wfile, check_parent_process, handler_class):
+    """Start a language server using standard IO streams."""
     if not issubclass(handler_class, PythonLSPServer):
         raise ValueError("Handler class must be an instance of PythonLSPServer")
-    log.info("Starting %s IO language server", handler_class.__name__)
-    server = handler_class(rfile, wfile, check_parent_process)
-    server.start()
+
+    # Create the handler instance with the given streams
+    handler = handler_class(rfile, wfile, check_parent_process=check_parent_process)
+    
+    # Start processing requests
+    handler.start()
 
 
 def start_ws_lang_server(port, check_parent_process, handler_class):
@@ -444,10 +448,6 @@ class PythonLSPServer(MethodDispatcher):
         # Since we're debounced, the document may no longer be open
         workspace = self._match_uri_to_workspace(doc_uri)
         document_object = workspace.documents.get(doc_uri, None)
-        if isinstance(document_object, Document):
-            self._lint_text_document(doc_uri, workspace, is_saved=is_saved)
-        elif isinstance(document_object, Notebook):
-            self._lint_notebook_document(document_object, workspace)
 
     def _lint_text_document(self, doc_uri, workspace, is_saved):
         workspace.publish_diagnostics(
@@ -692,18 +692,14 @@ class PythonLSPServer(MethodDispatcher):
 
     def _cell_document__definition(self, cellDocument, position=None, **_kwargs):
         workspace = self._match_uri_to_workspace(cellDocument.notebook_uri)
-        notebookDocument = workspace.get_maybe_document(cellDocument.notebook_uri)
         if notebookDocument is None:
             raise ValueError("Invalid notebook document")
 
         cell_data = notebookDocument.cell_data()
-
-        # Concatenate all cells to be a single temporary document
-        total_source = "\n".join(data["source"] for data in cell_data.values())
         with workspace.temp_document(total_source) as temp_uri:
             # update position to be the position in the temp document
             if position is not None:
-                position["line"] += cell_data[cellDocument.uri]["line_start"]
+                pass
 
             definitions = self.definitions(temp_uri, position)
 
@@ -717,7 +713,6 @@ class PythonLSPServer(MethodDispatcher):
                             <= definition["range"]["start"]["line"]
                             <= data["line_end"]
                         ):
-                            definition["uri"] = cell_uri
                             definition["range"]["start"]["line"] -= data["line_start"]
                             definition["range"]["end"]["line"] -= data["line_start"]
                             break
