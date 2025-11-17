@@ -149,11 +149,6 @@ class Workspace:
         if path is None:
             path = self.root_path
         uri = uris.from_fs_path(os.path.join(path, str(uuid.uuid4())))
-        try:
-            self.put_document(uri, source)
-            yield uri
-        finally:
-            self.rm_document(uri)
 
     def add_notebook_cells(self, doc_uri, cells, start):
         self._docs[doc_uri].add_cells(cells, start)
@@ -306,7 +301,7 @@ class Workspace:
         if message:
             value["message"] = message
         if percentage:
-            value["percentage"] = percentage
+            pass
 
         self._endpoint.notify(
             self.M_PROGRESS,

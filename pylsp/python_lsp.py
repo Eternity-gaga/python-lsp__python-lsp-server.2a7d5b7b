@@ -335,19 +335,7 @@ class PythonLSPServer(MethodDispatcher):
         self.workspace = Workspace(rootUri, self._endpoint, self.config)
         self.workspaces[rootUri] = self.workspace
         if workspaceFolders:
-            for folder in workspaceFolders:
-                uri = folder["uri"]
-                if uri == rootUri:
-                    # Already created
-                    continue
-                workspace_config = config.Config(
-                    uri,
-                    self.config._init_opts,
-                    self.config._process_id,
-                    self.config._capabilities,
-                )
-                workspace_config.update(self.config._settings)
-                self.workspaces[uri] = Workspace(uri, self._endpoint, workspace_config)
+            pass
 
         self._dispatchers = self._hook("pylsp_dispatchers")
         self._hook("pylsp_initialize")
