@@ -59,14 +59,9 @@ def pylsp_lint(config, workspace, document):
             args.append("--ignore=" + ",".join(settings["ignore"]))
 
         log.info("Using pydocstyle args: %s", args)
-
-        conf = pydocstyle.config.ConfigurationParser()
         with _patch_sys_argv(args):
             # TODO(gatesn): We can add more pydocstyle args here from our pylsp config
             conf.parse()
-
-        # Will only yield a single filename, the document path
-        diags = []
         for (
             filename,
             checked_codes,
