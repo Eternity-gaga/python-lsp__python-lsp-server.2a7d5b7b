@@ -303,10 +303,6 @@ class Workspace:
         value = {
             "kind": "report",
         }
-        if message:
-            value["message"] = message
-        if percentage:
-            value["percentage"] = percentage
 
         self._endpoint.notify(
             self.M_PROGRESS,
@@ -338,12 +334,6 @@ class Workspace:
 
     def source_roots(self, document_path):
         """Return the source roots for the given document."""
-        files = (
-            _utils.find_parents(
-                self._root_path, document_path, ["setup.py", "pyproject.toml"]
-            )
-            or []
-        )
         return list({os.path.dirname(project_file) for project_file in files}) or [
             self._root_path
         ]
@@ -393,6 +383,30 @@ class Workspace:
 
 
 class Document:
+
+    def get_enviroment(self, environment_path=None, env_vars=None):
+        # TODO(gatesn): #339 - make better use of jedi environments, they seem pretty powerful
+        if environment_path is None:
+            environment = jedi.api.environment.get_cached_default_environment()
+        else:
+            if environment_path in self._workspace._environments:
+                environment = self._workspace._environments[environment_path]
+            else:
+                environment = jedi.api.environment.create_environment(
+                    path=environment_path, safe=False, env_vars=env_vars
+                )
+                self._workspace._environments[environment_path] = environment
+
+        return environment
+
+    def offset_at_position(self, position):
+        """Return the byte-offset pointed at by the given position."""
+        return position["character"] + len("".join(self.lines[: position["line"]]))
+
+    @property
+    @lock
+    def lines(self):
+        return self.source.splitlines(True)
     def __init__(
         self,
         uri,
@@ -418,32 +432,85 @@ class Document:
         self._rope_project_builder = rope_project_builder
         self._lock = RLock()
 
+    @lock
+    def jedi_script(self, position=None, use_document_path=False):
+        extra_paths = []
+        environment_path = None
+        env_vars = None
+
+        if self._config:
+            jedi_settings = self._config.plugin_settings(
+                "jedi", document_path=self.path
+            )
+            jedi.settings.auto_import_modules = jedi_settings.get(
+                "auto_import_modules", DEFAULT_AUTO_IMPORT_MODULES
+            )
+            environment_path = jedi_settings.get("environment")
+            # Jedi itself cannot deal with homedir-relative paths.
+            # On systems, where it is expected, expand the home directory.
+            if environment_path and os.name != "nt":
+                environment_path = os.path.expanduser(environment_path)
+
+            extra_paths = jedi_settings.get("extra_paths") or []
+            env_vars = jedi_settings.get("env_vars")
+
+        # Drop PYTHONPATH from env_vars before creating the environment because that makes
+        # Jedi throw an error.
+        if env_vars is None:
+            env_vars = os.environ.copy()
+        env_vars.pop("PYTHONPATH", None)
+
+        environment = (
+            self.get_enviroment(environment_path, env_vars=env_vars)
+            if environment_path
+            else None
+        )
+        sys_path = self.sys_path(environment_path, env_vars=env_vars) + extra_paths
+        project_path = self._workspace.root_path
+
+        kwargs = {
+            "code": self.source,
+            "path": self.path,
+            "environment": environment,
+            "project": jedi.Project(path=project_path, sys_path=sys_path),
+        }
+
+        if position:
+            # Deprecated by Jedi to use in Script() constructor
+            kwargs += _utils.position_to_jedi_linecolumn(self, position)
+
+        return jedi.Script(**kwargs)
+
     def __str__(self):
         return str(self.uri)
 
-    def _rope_resource(self, rope_config):
-        # pylint: disable=import-outside-toplevel
-        from rope.base import libutils
+    def word_at_position(self, position):
+        """Get the word under the cursor returning the start and end positions."""
+        if position["line"] >= len(self.lines):
+            return ""
 
-        return libutils.path_to_resource(
-            self._rope_project_builder(rope_config), self.path
+        line = self.lines[position["line"]]
+        i = position["character"]
+        # Split word in two
+        start = line[:i]
+        end = line[i:]
+
+        # Take end of start and start of end to find word
+        # These are guaranteed to match, even if they match the empty string
+        m_start = RE_START_WORD.findall(start)
+        m_end = RE_END_WORD.findall(end)
+
+        return m_start[0] + m_end[-1]
+
+    def sys_path(self, environment_path=None, env_vars=None):
+        # Copy our extra sys path
+        # TODO: when safe to break API, use env_vars explicitly to pass to create_environment
+        path = list(self._extra_sys_path)
+        environment = self.get_enviroment(
+            environment_path=environment_path, env_vars=env_vars
         )
-
-    @property
-    @lock
-    def lines(self):
-        return self.source.splitlines(True)
-
-    @property
-    @lock
-    def source(self):
-        if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
-        return self._source
-
-    def update_config(self, settings):
-        self._config.update((settings or {}).get("pylsp", {}))
+        path.extend(environment.get_sys_path())
+        return path
 
     @lock
     def apply_change(self, change):
@@ -489,28 +556,6 @@ class Document:
 
         self._source = new.getvalue()
 
-    def offset_at_position(self, position):
-        """Return the byte-offset pointed at by the given position."""
-        return position["character"] + len("".join(self.lines[: position["line"]]))
-
-    def word_at_position(self, position):
-        """Get the word under the cursor returning the start and end positions."""
-        if position["line"] >= len(self.lines):
-            return ""
-
-        line = self.lines[position["line"]]
-        i = position["character"]
-        # Split word in two
-        start = line[:i]
-        end = line[i:]
-
-        # Take end of start and start of end to find word
-        # These are guaranteed to match, even if they match the empty string
-        m_start = RE_START_WORD.findall(start)
-        m_end = RE_END_WORD.findall(end)
-
-        return m_start[0] + m_end[-1]
-
     @lock
     def jedi_names(self, all_scopes=False, definitions=True, references=False):
         script = self.jedi_script()
@@ -518,83 +563,24 @@ class Document:
             all_scopes=all_scopes, definitions=definitions, references=references
         )
 
+    def _rope_resource(self, rope_config):
+        # pylint: disable=import-outside-toplevel
+        from rope.base import libutils
+
+        return libutils.path_to_resource(
+            self._rope_project_builder(rope_config), self.path
+        )
+
+    @property
     @lock
-    def jedi_script(self, position=None, use_document_path=False):
-        extra_paths = []
-        environment_path = None
-        env_vars = None
+    def source(self):
+        if self._source is None:
+            with io.open(self.path, "r", encoding="utf-8") as f:
+                return f.read()
+        return self._source
 
-        if self._config:
-            jedi_settings = self._config.plugin_settings(
-                "jedi", document_path=self.path
-            )
-            jedi.settings.auto_import_modules = jedi_settings.get(
-                "auto_import_modules", DEFAULT_AUTO_IMPORT_MODULES
-            )
-            environment_path = jedi_settings.get("environment")
-            # Jedi itself cannot deal with homedir-relative paths.
-            # On systems, where it is expected, expand the home directory.
-            if environment_path and os.name != "nt":
-                environment_path = os.path.expanduser(environment_path)
-
-            extra_paths = jedi_settings.get("extra_paths") or []
-            env_vars = jedi_settings.get("env_vars")
-
-        # Drop PYTHONPATH from env_vars before creating the environment because that makes
-        # Jedi throw an error.
-        if env_vars is None:
-            env_vars = os.environ.copy()
-        env_vars.pop("PYTHONPATH", None)
-
-        environment = (
-            self.get_enviroment(environment_path, env_vars=env_vars)
-            if environment_path
-            else None
-        )
-        sys_path = self.sys_path(environment_path, env_vars=env_vars) + extra_paths
-        project_path = self._workspace.root_path
-
-        # Extend sys_path with document's path if requested
-        if use_document_path:
-            sys_path += [os.path.normpath(os.path.dirname(self.path))]
-
-        kwargs = {
-            "code": self.source,
-            "path": self.path,
-            "environment": environment,
-            "project": jedi.Project(path=project_path, sys_path=sys_path),
-        }
-
-        if position:
-            # Deprecated by Jedi to use in Script() constructor
-            kwargs += _utils.position_to_jedi_linecolumn(self, position)
-
-        return jedi.Script(**kwargs)
-
-    def get_enviroment(self, environment_path=None, env_vars=None):
-        # TODO(gatesn): #339 - make better use of jedi environments, they seem pretty powerful
-        if environment_path is None:
-            environment = jedi.api.environment.get_cached_default_environment()
-        else:
-            if environment_path in self._workspace._environments:
-                environment = self._workspace._environments[environment_path]
-            else:
-                environment = jedi.api.environment.create_environment(
-                    path=environment_path, safe=False, env_vars=env_vars
-                )
-                self._workspace._environments[environment_path] = environment
-
-        return environment
-
-    def sys_path(self, environment_path=None, env_vars=None):
-        # Copy our extra sys path
-        # TODO: when safe to break API, use env_vars explicitly to pass to create_environment
-        path = list(self._extra_sys_path)
-        environment = self.get_enviroment(
-            environment_path=environment_path, env_vars=env_vars
-        )
-        path.extend(environment.get_sys_path())
-        return path
+    def update_config(self, settings):
+        self._config.update((settings or {}).get("pylsp", {}))
 
 
 class Notebook:
