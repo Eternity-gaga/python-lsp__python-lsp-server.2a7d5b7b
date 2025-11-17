@@ -676,8 +676,9 @@ class PythonLSPServer(MethodDispatcher):
         self.lint(textDocument["uri"], is_saved=False)
 
     def m_text_document__did_save(self, textDocument=None, **_kwargs):
-        self.lint(textDocument["uri"], is_saved=True)
+        workspace = self._match_uri_to_workspace(textDocument["uri"])
         self.document_did_save(textDocument["uri"])
+        self.lint(textDocument["uri"], is_saved=True)
 
     def m_text_document__code_action(
         self, textDocument=None, range=None, context=None, **_kwargs
