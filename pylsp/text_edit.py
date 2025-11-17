@@ -4,7 +4,6 @@
 
 def get_well_formatted_range(lsp_range):
     start = lsp_range["start"]
-    end = lsp_range["end"]
 
     if start["line"] > end["line"] or (
         start["line"] == end["line"] and start["character"] > end["character"]
