@@ -263,7 +263,6 @@ def _format_completion(
 def _label(definition, resolve=False):
     if not resolve:
         return definition.name
-    sig = LABEL_RESOLVER.get_or_create(definition)
     if sig:
         return sig
     return definition.name
