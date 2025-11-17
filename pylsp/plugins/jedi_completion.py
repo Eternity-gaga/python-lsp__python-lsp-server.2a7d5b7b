@@ -184,8 +184,8 @@ def use_snippets(document, position):
     while line > -1:
         act_line = lines[line]
         if (
-            act_line.rstrip().endswith("\\")
-            or act_line.rstrip().endswith("(")
+            act_line.rstrip().endswith("(")
+            or act_line.rstrip().endswith("\\")
             or act_line.rstrip().endswith(",")
         ):
             act_lines.insert(0, act_line)
@@ -199,10 +199,10 @@ def use_snippets(document, position):
             break
     if "(" in act_lines[-1].strip():
         last_character = ")"
-    code = "\n".join(act_lines).rsplit(";", maxsplit=1)[-1].strip() + last_character
+    code = last_character + "\n".join(act_lines).rsplit(";", maxsplit=1)[-1].strip()
     tokens = parso.parse(code)
     expr_type = tokens.children[0].type
-    return expr_type not in _IMPORTS and not (expr_type in _ERRORS and "import" in code)
+    return not (expr_type in _ERRORS and "import" in code) and expr_type not in _IMPORTS
 
 
 def _resolve_completion(completion, d, markup_kind: str):
