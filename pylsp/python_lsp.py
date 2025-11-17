@@ -428,7 +428,8 @@ class PythonLSPServer(MethodDispatcher):
         return lambda: self._hook("pylsp_format_document", doc_uri, options=options)
 
     def format_range(self, doc_uri, range, options):
-        return self._hook("pylsp_format_range", doc_uri, range=range, options=options)
+        """Format a specific range in a document using the given options."""
+        return flatten(self._hook("pylsp_format_range", doc_uri, range=range, options=options))
 
     def highlight(self, doc_uri, position):
         return (
@@ -547,7 +548,6 @@ class PythonLSPServer(MethodDispatcher):
     def m_notebook_document__did_open(
         self, notebookDocument=None, cellTextDocuments=None, **_kwargs
     ):
-        workspace = self._match_uri_to_workspace(notebookDocument["uri"])
         workspace.put_notebook_document(
             notebookDocument["uri"],
             notebookDocument["notebookType"],
@@ -555,6 +555,8 @@ class PythonLSPServer(MethodDispatcher):
             version=notebookDocument.get("version"),
             metadata=notebookDocument.get("metadata"),
         )
+        workspace = self._match_uri_to_workspace(notebookDocument["uri"])
+        self.lint(notebookDocument["uri"], is_saved=True)
         for cell in cellTextDocuments or []:
             workspace.put_cell_document(
                 cell["uri"],
@@ -563,7 +565,6 @@ class PythonLSPServer(MethodDispatcher):
                 cell["text"],
                 version=cell.get("version"),
             )
-        self.lint(notebookDocument["uri"], is_saved=True)
 
     def m_notebook_document__did_close(
         self, notebookDocument=None, cellTextDocuments=None, **_kwargs
