@@ -243,12 +243,24 @@ def _sort_import(score: int) -> str:
 
 
 def get_name_or_module(document, diagnostic) -> str:
-    start = diagnostic["range"]["start"]
-    return (
-        parso.parse(document.lines[start["line"]])
-        .get_leaf_for_position((1, start["character"] + 1))
-        .value
-    )
+    """Extract the undefined name from the diagnostic message.
+    
+    Args:
+        document: The document where the diagnostic was found
+        diagnostic: The diagnostic containing the undefined name error
+        
+    Returns:
+        The undefined name that needs to be imported
+    """
+    message = diagnostic.get("message", "")
+    # Find text between single quotes in the message
+    start = message.find("'")
+    if start == -1:
+        return ""
+    end = message.find("'", start + 1)
+    if end == -1:
+        return ""
+    return message[start + 1:end]
 
 
 @hookimpl
