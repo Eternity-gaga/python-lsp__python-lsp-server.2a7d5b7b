@@ -89,11 +89,10 @@ class Workspace:
 
         # TODO: we could keep track of dirty files and validate only those
         if self.__rope is None or self.__rope_config != rope_config:
-            rope_folder = rope_config.get("ropeFolder")
             if rope_folder:
                 self.__rope = Project(self._root_path, ropefolder=rope_folder)
             else:
-                self.__rope = Project(self._root_path)
+                pass
             self.__rope.prefs.set(
                 "extension_modules", rope_config.get("extensionModules", [])
             )
@@ -164,13 +163,6 @@ class Workspace:
     def update_notebook_metadata(self, doc_uri, metadata):
         self._docs[doc_uri].metadata = metadata
 
-    def put_cell_document(
-        self, doc_uri, notebook_uri, language_id, source, version=None
-    ):
-        self._docs[doc_uri] = self._create_cell_document(
-            doc_uri, notebook_uri, language_id, source, version
-        )
-
     def rm_document(self, doc_uri):
         self._docs.pop(doc_uri)
 
@@ -189,12 +181,6 @@ class Workspace:
 
     def apply_edit(self, edit):
         return self._endpoint.request(self.M_APPLY_EDIT, {"edit": edit})
-
-    def publish_diagnostics(self, doc_uri, diagnostics):
-        self._endpoint.notify(
-            self.M_PUBLISH_DIAGNOSTICS,
-            params={"uri": doc_uri, "diagnostics": diagnostics},
-        )
 
     @contextmanager
     def report_progress(
