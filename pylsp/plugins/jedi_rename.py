@@ -27,8 +27,6 @@ def pylsp_rename(
         ) from exc
     log.debug("Finished rename: %s", refactoring.get_diff())
     changes = []
-
-    changed_files = refactoring.get_changed_files()
     for file_path, changed_file in changed_files.items():
         uri = uris.from_fs_path(str(file_path))
         doc = workspace.get_maybe_document(uri)
