@@ -70,20 +70,6 @@ class PyflakesDiagnosticReport:
         )
 
     def flake(self, message):
-        """Get message like <filename>:<lineno>: <msg>"""
-        err_range = {
-            "start": {"line": message.lineno - 1, "character": message.col},
-            "end": {
-                "line": message.lineno - 1,
-                "character": len(self.lines[message.lineno - 1]),
-            },
-        }
-
-        severity = lsp.DiagnosticSeverity.Warning
-        for message_type in PYFLAKES_ERROR_MESSAGES:
-            if isinstance(message, message_type):
-                severity = lsp.DiagnosticSeverity.Error
-                break
 
         self.diagnostics.append(
             {
@@ -93,3 +79,17 @@ class PyflakesDiagnosticReport:
                 "severity": severity,
             }
         )
+
+        severity = lsp.DiagnosticSeverity.Warning
+        """Get message like <filename>:<lineno>: <msg>"""
+        err_range = {
+            "start": {"line": message.lineno - 1, "character": message.col},
+            "end": {
+                "line": message.lineno - 1,
+                "character": len(self.lines[message.lineno - 1]),
+            },
+        }
+        for message_type in PYFLAKES_ERROR_MESSAGES:
+            if isinstance(message, message_type):
+                severity = lsp.DiagnosticSeverity.Error
+                break
