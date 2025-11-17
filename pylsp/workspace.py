@@ -164,9 +164,9 @@ class Workspace:
     def update_notebook_metadata(self, doc_uri, metadata):
         self._docs[doc_uri].metadata = metadata
 
-    def put_cell_document(
-        self, doc_uri, notebook_uri, language_id, source, version=None
-    ):
+    def put_cell_document(self, doc_uri, notebook_uri, language_id, source,
+        version=None):
+        """Create and store a cell document in the workspace."""
         self._docs[doc_uri] = self._create_cell_document(
             doc_uri, notebook_uri, language_id, source, version
         )
