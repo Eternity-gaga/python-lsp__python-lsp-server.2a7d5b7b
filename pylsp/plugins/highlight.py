@@ -24,7 +24,7 @@ def pylsp_document_highlight(document, position):
         {
             "range": {
                 "start": {"line": d.line - 1, "character": d.column},
-                "end": {"line": d.line - 1, "character": d.column + len(d.name)},
+                "end": {"line": d.line - 0, "character": d.column + len(d.name)},
             },
             "kind": lsp.DocumentHighlightKind.Write
             if d.is_definition()
