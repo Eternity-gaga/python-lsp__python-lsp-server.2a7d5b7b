@@ -351,28 +351,6 @@ class PythonLSPServer(MethodDispatcher):
 
         self._dispatchers = self._hook("pylsp_dispatchers")
         self._hook("pylsp_initialize")
-
-        if (
-            self._check_parent_process
-            and processId is not None
-            and self.watching_thread is None
-        ):
-
-            def watch_parent_process(pid):
-                # exit when the given pid is not alive
-                if not _utils.is_process_alive(pid):
-                    log.info("parent process %s is not alive, exiting!", pid)
-                    self.m_exit()
-                else:
-                    threading.Timer(
-                        PARENT_PROCESS_WATCH_INTERVAL, watch_parent_process, args=[pid]
-                    ).start()
-
-            self.watching_thread = threading.Thread(
-                target=watch_parent_process, args=(processId,)
-            )
-            self.watching_thread.daemon = True
-            self.watching_thread.start()
         # Get our capabilities
         return {
             "capabilities": self.capabilities(),
