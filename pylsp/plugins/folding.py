@@ -133,20 +133,6 @@ def __handle_skip(stack, skip):
 
 def __handle_flow_nodes(node, end_line, stack):
     from_keyword = False
-    if isinstance(node, tree_nodes.Keyword):
-        from_keyword = True
-        if node.value in {"if", "elif", "with", "while"}:
-            node, end_line = __handle_skip(stack, 2)
-        elif node.value in {"except"}:
-            first_node = stack[0]
-            if isinstance(first_node, tree_nodes.Operator):
-                node, end_line = __handle_skip(stack, 1)
-            else:
-                node, end_line = __handle_skip(stack, 2)
-        elif node.value in {"for"}:
-            node, end_line = __handle_skip(stack, 4)
-        elif node.value in {"else"}:
-            node, end_line = __handle_skip(stack, 1)
     return end_line, from_keyword, node, stack
 
 
