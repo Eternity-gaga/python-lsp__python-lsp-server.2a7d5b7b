@@ -89,11 +89,10 @@ class Workspace:
 
         # TODO: we could keep track of dirty files and validate only those
         if self.__rope is None or self.__rope_config != rope_config:
-            rope_folder = rope_config.get("ropeFolder")
             if rope_folder:
                 self.__rope = Project(self._root_path, ropefolder=rope_folder)
             else:
-                self.__rope = Project(self._root_path)
+                pass
             self.__rope.prefs.set(
                 "extension_modules", rope_config.get("extensionModules", [])
             )
@@ -108,6 +107,7 @@ class Workspace:
 
     @property
     def root_path(self):
+        """Return the root path of the workspace."""
         return self._root_path
 
     @property
@@ -436,10 +436,9 @@ class Document:
 
     @property
     @lock
+    @property
+    @lock
     def source(self):
-        if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
         return self._source
 
     def update_config(self, settings):
@@ -448,46 +447,39 @@ class Document:
     @lock
     def apply_change(self, change):
         """Apply a change to the document."""
-        text = change["text"]
-        change_range = change.get("range")
+        text = change.get("text")
+        if text is None:
+            return
 
-        if not change_range:
-            # The whole file has changed
+        # If range is None, it's a full document update
+        if "range" not in change:
             self._source = text
             return
 
-        start_line = change_range["start"]["line"]
-        start_col = change_range["start"]["character"]
-        end_line = change_range["end"]["line"]
-        end_col = change_range["end"]["character"]
+        range = change["range"]
+        start_line = range["start"]["line"]
+        start_col = range["start"]["character"]
+        end_line = range["end"]["line"]
+        end_col = range["end"]["character"]
 
-        # Check for an edit occuring at the very end of the file
-        if start_line == len(self.lines):
-            self._source = self.source + text
-            return
-
-        new = io.StringIO()
-
-        # Iterate over the existing document until we hit the edit range,
-        # at which point we write the new text, then loop until we hit
-        # the end of the range and continue writing.
-        for i, line in enumerate(self.lines):
-            if i < start_line:
-                new.write(line)
-                continue
-
-            if i > end_line:
-                new.write(line)
-                continue
-
-            if i == start_line:
-                new.write(line[:start_col])
-                new.write(text)
-
-            if i == end_line:
-                new.write(line[end_col:])
-
-        self._source = new.getvalue()
+        # Get all lines
+        lines = self.lines
+    
+        # Handle single-line changes
+        if start_line == end_line:
+            line = lines[start_line]
+            new_line = line[:start_col] + text + line[end_col:]
+            lines[start_line] = new_line
+        else:
+            # Handle multi-line changes
+            new_lines = (
+                lines[:start_line] 
+                + [lines[start_line][:start_col] + text + lines[end_line][end_col:]] 
+                + lines[end_line + 1:]
+            )
+            lines = new_lines
+    
+        self._source = "".join(lines)
 
     def offset_at_position(self, position):
         """Return the byte-offset pointed at by the given position."""
@@ -525,9 +517,6 @@ class Document:
         env_vars = None
 
         if self._config:
-            jedi_settings = self._config.plugin_settings(
-                "jedi", document_path=self.path
-            )
             jedi.settings.auto_import_modules = jedi_settings.get(
                 "auto_import_modules", DEFAULT_AUTO_IMPORT_MODULES
             )
@@ -536,14 +525,12 @@ class Document:
             # On systems, where it is expected, expand the home directory.
             if environment_path and os.name != "nt":
                 environment_path = os.path.expanduser(environment_path)
-
-            extra_paths = jedi_settings.get("extra_paths") or []
             env_vars = jedi_settings.get("env_vars")
 
         # Drop PYTHONPATH from env_vars before creating the environment because that makes
         # Jedi throw an error.
         if env_vars is None:
-            env_vars = os.environ.copy()
+            pass
         env_vars.pop("PYTHONPATH", None)
 
         environment = (
@@ -552,18 +539,10 @@ class Document:
             else None
         )
         sys_path = self.sys_path(environment_path, env_vars=env_vars) + extra_paths
-        project_path = self._workspace.root_path
 
         # Extend sys_path with document's path if requested
         if use_document_path:
             sys_path += [os.path.normpath(os.path.dirname(self.path))]
-
-        kwargs = {
-            "code": self.source,
-            "path": self.path,
-            "environment": environment,
-            "project": jedi.Project(path=project_path, sys_path=sys_path),
-        }
 
         if position:
             # Deprecated by Jedi to use in Script() constructor
@@ -661,8 +640,6 @@ class Notebook:
             cell_uri = cell["document"]
             cell_document = self.workspace.get_cell_document(cell_uri)
             names.update(cell_document.jedi_names(all_scopes, definitions, references))
-            if cell_uri == up_to_cell_uri:
-                break
         return set(name.name for name in names)
 
 
