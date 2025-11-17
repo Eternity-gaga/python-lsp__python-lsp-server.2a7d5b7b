@@ -76,7 +76,54 @@ def pylsp_experimental_capabilities(config, workspace):
 
 @hookspec
 def pylsp_folding_range(config, workspace, document):
-    pass
+    """Return folding ranges for the given document.
+    
+    Args:
+        config: The server configuration
+        workspace: The workspace information
+        document: The document to analyze
+        
+    Returns:
+        List[Dict]: A list of folding ranges, each containing:
+            - startLine (int): The start line of the folding range
+            - endLine (int): The end line of the folding range
+            - kind (str, optional): The kind of folding range (e.g., 'comment', 'imports', 'region')
+    """
+    folding_ranges = []
+    lines = document.lines
+    indent_stack = []
+    
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        
+        # Skip empty lines
+        if not stripped:
+            continue
+            
+        # Check for class/function definitions
+        if stripped.startswith(('def ', 'class ')):
+            # Find the matching indentation level for the end
+            current_indent = len(line) - len(line.lstrip())
+            start_line = i
+            end_line = None
+            
+            # Look ahead to find where this block ends
+            for j in range(i + 1, len(lines)):
+                next_line = lines[j]
+                next_indent = len(next_line) - len(next_line.lstrip())
+                
+                if next_indent <= current_indent and next_line.strip():
+                    end_line = j - 1
+                    break
+            
+            if end_line is not None and end_line > start_line:
+                folding_ranges.append({
+                    'startLine': start_line,
+                    'endLine': end_line,
+                    'kind': 'definition'
+                })
+    
+    return folding_ranges
 
 
 @hookspec(firstresult=True)
