@@ -428,7 +428,8 @@ class PythonLSPServer(MethodDispatcher):
         return lambda: self._hook("pylsp_format_document", doc_uri, options=options)
 
     def format_range(self, doc_uri, range, options):
-        return self._hook("pylsp_format_range", doc_uri, range=range, options=options)
+        """Format a specific range in a document using the given options."""
+        return flatten(self._hook("pylsp_format_range", doc_uri, range=range, options=options))
 
     def highlight(self, doc_uri, position):
         return (
@@ -606,6 +607,16 @@ class PythonLSPServer(MethodDispatcher):
                 start = notebook_cell_array_change["start"]
                 cell_delete_count = notebook_cell_array_change["deleteCount"]
                 if cell_delete_count == 0:
+                    # Case 3
+                    # Cell documents
+                    for cell_document in structure["didClose"]:
+                        workspace.rm_document(cell_document["uri"])
+                        workspace.publish_diagnostics(cell_document["uri"], [])
+                    # Cell metadata which is removed from Notebook
+                    workspace.remove_notebook_cells(
+                        notebookDocument["uri"], start, cell_delete_count
+                    )
+                else:
                     # Case 2
                     # Cell documents
                     for cell_document in structure["didOpen"]:
@@ -621,16 +632,6 @@ class PythonLSPServer(MethodDispatcher):
                         notebookDocument["uri"],
                         notebook_cell_array_change["cells"],
                         start,
-                    )
-                else:
-                    # Case 3
-                    # Cell documents
-                    for cell_document in structure["didClose"]:
-                        workspace.rm_document(cell_document["uri"])
-                        workspace.publish_diagnostics(cell_document["uri"], [])
-                    # Cell metadata which is removed from Notebook
-                    workspace.remove_notebook_cells(
-                        notebookDocument["uri"], start, cell_delete_count
                     )
 
             data = cells.get("data")
@@ -866,4 +867,16 @@ def flatten(list_of_lists):
 
 
 def merge(list_of_dicts):
-    return {k: v for dictionary in list_of_dicts for k, v in dictionary.items()}
+    """Merge a list of dictionaries into a single dictionary.
+    
+    Args:
+        list_of_dicts: A list of dictionaries to be merged.
+        
+    Returns:
+        A single dictionary containing all key-value pairs from the input dictionaries.
+        When keys overlap, values from later dictionaries overwrite earlier ones.
+    """
+    result = {}
+    for dictionary in list_of_dicts:
+        result.update(dictionary)
+    return result
