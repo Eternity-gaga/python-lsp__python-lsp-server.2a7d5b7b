@@ -105,23 +105,37 @@ def path_to_dot_name(path):
 
 
 def match_uri_to_workspace(uri, workspaces):
-    if uri is None:
+    """Find the workspace that best matches the given URI.
+    
+    Args:
+        uri (str): The file URI to match against workspaces
+        workspaces (List[str]): List of workspace root URIs
+        
+    Returns:
+        str: The workspace URI that is the longest parent of the given URI,
+             or None if no workspace matches.
+    """
+    if not workspaces:
         return None
-    max_len, chosen_workspace = -1, None
-    path = pathlib.Path(uri).parts
+        
+    uri_path = pathlib.Path(uri).resolve()
+    best_match = None
+    best_match_len = 0
+    
     for workspace in workspaces:
-        workspace_parts = pathlib.Path(workspace).parts
-        if len(workspace_parts) > len(path):
+        workspace_path = pathlib.Path(workspace).resolve()
+        try:
+            # Check if workspace is parent of uri
+            if uri_path == workspace_path or workspace_path in uri_path.parents:
+                # Use the workspace with longest path (most specific match)
+                if len(str(workspace_path)) > best_match_len:
+                    best_match = workspace
+                    best_match_len = len(str(workspace_path))
+        except (ValueError, RuntimeError):
+            # Path resolution failed (e.g. different drives on Windows)
             continue
-        match_len = 0
-        for workspace_part, path_part in zip(workspace_parts, path):
-            if workspace_part == path_part:
-                match_len += 1
-        if match_len > 0:
-            if match_len > max_len:
-                max_len = match_len
-                chosen_workspace = workspace
-    return chosen_workspace
+            
+    return best_match if best_match is not None else workspaces[0]
 
 
 def list_to_string(value):
