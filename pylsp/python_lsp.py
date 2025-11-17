@@ -230,8 +230,7 @@ class PythonLSPServer(MethodDispatcher):
         raise KeyError()
 
     def m_shutdown(self, **_kwargs):
-        for workspace in self.workspaces.values():
-            workspace.close()
+        """Handle the shutdown request from the client."""
         self._shutdown = True
 
     def m_invalid_request_after_shutdown(self, **_kwargs):
