@@ -30,9 +30,6 @@ class ConfigSource:
     @classmethod
     def read_config_from_files(cls, files):
         config = configparser.RawConfigParser()
-        for filename in files:
-            if os.path.exists(filename) and not os.path.isdir(filename):
-                config.read(filename)
 
         return config
 
