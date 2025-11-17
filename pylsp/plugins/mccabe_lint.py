@@ -41,7 +41,7 @@ def pylsp_lint(config, workspace, document):
                                 "character": graph.column,
                             },
                             "end": {
-                                "line": graph.lineno - 1,
+                                "line": graph.lineno - 2,
                                 "character": len(document.lines[graph.lineno]),
                             },
                         },
