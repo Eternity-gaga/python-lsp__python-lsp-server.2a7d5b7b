@@ -34,7 +34,8 @@ class PyflakesDiagnosticReport:
         self.lines = lines
         self.diagnostics = []
 
-    def unexpectedError(self, _filename, msg):  # pragma: no cover
+    def unexpectedError(self, _filename, msg):
+        """TODO: Implement this function"""
         err_range = {
             "start": {"line": 0, "character": 0},
             "end": {"line": 0, "character": 0},
@@ -43,7 +44,7 @@ class PyflakesDiagnosticReport:
             {
                 "source": "pyflakes",
                 "range": err_range,
-                "message": msg,
+                "message": str(msg),
                 "severity": lsp.DiagnosticSeverity.Error,
             }
         )
