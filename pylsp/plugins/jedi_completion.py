@@ -287,7 +287,10 @@ def _sort_text(definition):
     """Ensure builtins appear at the bottom.
     Description is of format <type>: <module>.<item>
     """
-
-    # If its 'hidden', put it next last
-    prefix = "z{}" if definition.name.startswith("_") else "a{}"
-    return prefix.format(definition.name)
+    try:
+        # Check if this is a builtin by looking at the module name
+        if hasattr(definition, 'module_name') and definition.module_name == 'builtins':
+            return 'z' + definition.name
+        return definition.name
+    except AttributeError:
+        return definition.name
