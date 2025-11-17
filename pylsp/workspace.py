@@ -149,11 +149,6 @@ class Workspace:
         if path is None:
             path = self.root_path
         uri = uris.from_fs_path(os.path.join(path, str(uuid.uuid4())))
-        try:
-            self.put_document(uri, source)
-            yield uri
-        finally:
-            self.rm_document(uri)
 
     def add_notebook_cells(self, doc_uri, cells, start):
         self._docs[doc_uri].add_cells(cells, start)
@@ -306,7 +301,7 @@ class Workspace:
         if message:
             value["message"] = message
         if percentage:
-            value["percentage"] = percentage
+            pass
 
         self._endpoint.notify(
             self.M_PROGRESS,
@@ -437,9 +432,6 @@ class Document:
     @property
     @lock
     def source(self):
-        if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
         return self._source
 
     def update_config(self, settings):
@@ -463,7 +455,7 @@ class Document:
 
         # Check for an edit occuring at the very end of the file
         if start_line == len(self.lines):
-            self._source = self.source + text
+            self._source = text + self.source
             return
 
         new = io.StringIO()
@@ -627,17 +619,28 @@ class Notebook:
         value is a dict with line_start, line_end, and source attributes.
         """
         cell_data = {}
-        offset = 0
+        current_line = 0
+    
         for cell in self.cells:
             cell_uri = cell["document"]
             cell_document = self.workspace.get_cell_document(cell_uri)
-            num_lines = cell_document.line_count
+        
+            if cell_document is None:
+                continue
+            
+            line_count = cell_document.line_count
+            start_line = current_line
+            end_line = start_line + line_count - 1
+        
             cell_data[cell_uri] = {
-                "line_start": offset,
-                "line_end": offset + num_lines - 1,
-                "source": cell_document.source,
+                "line_start": start_line,
+                "line_end": end_line,
+                "source": cell_document.source
             }
-            offset += num_lines
+        
+            # Move to next cell's start line (current end + 1 for newline)
+            current_line = end_line + 1
+        
         return cell_data
 
     @lock
