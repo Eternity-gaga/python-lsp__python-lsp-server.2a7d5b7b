@@ -102,26 +102,11 @@ def _configure_logger(verbose=0, log_config=None, log_file=None):
             logging.config.dictConfig(json.load(f))
     else:
         formatter = logging.Formatter(LOG_FORMAT)
-        if log_file:
-            log_handler = logging.handlers.RotatingFileHandler(
-                log_file,
-                mode="a",
-                maxBytes=50 * 1024 * 1024,
-                backupCount=10,
-                encoding=None,
-                delay=0,
-            )
-        else:
-            log_handler = logging.StreamHandler()
         log_handler.setFormatter(formatter)
         root_logger.addHandler(log_handler)
 
     if verbose == 0:
         level = logging.WARNING
-    elif verbose == 1:
-        level = logging.INFO
-    elif verbose >= 2:
-        level = logging.DEBUG
 
     root_logger.setLevel(level)
 
