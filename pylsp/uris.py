@@ -107,31 +107,25 @@ def uri_with(
 
 
 def _normalize_win_path(path):
-    netloc = ""
+    """Normalize windows path to uri path and netloc.
 
-    # normalize to fwd-slashes on windows,
-    # on other systems bwd-slaches are valid
-    # filename character, eg /f\oo/ba\r.txt
-    if IS_WIN:
-        path = path.replace("\\", "/")
+    Returns:
+        (str, str): A tuple of (path, netloc) where path is the normalized path
+        component and netloc is the network location (empty string for non-UNC paths).
+    """
+    if not IS_WIN or not path:
+        return path, ""
 
-    # check for authority as used in UNC shares
-    # or use the path as given
-    if path[:2] == "//":
-        idx = path.index("/", 2)
-        if idx == -1:
-            netloc = path[2:]
-        else:
-            netloc = path[2:idx]
-            path = path[idx:]
+    # Handle UNC paths: \\server\share -> (//server/share, 'server')
+    if path.startswith('\\\\'):
+        parts = path[2:].split('\\', 1)
+        netloc = parts[0]
+        path = '/' + parts[1] if len(parts) > 1 else '/'
+        return path.replace('\\', '/'), netloc
 
-    # Ensure that path starts with a slash
-    # or that it is at least a slash
-    if not path.startswith("/"):
-        path = "/" + path
+    # Handle drive letters: C:\path -> (/C:/path, '')
+    if len(path) >= 2 and path[1] == ':':
+        return '/' + path[0] + path[1:].replace('\\', '/'), ''
 
-    # Normalize drive paths to lower case
-    if RE_DRIVE_LETTER_PATH.match(path):
-        path = path[0] + path[1].lower() + path[2:]
-
-    return path, netloc
+    # Regular path, just replace backslashes
+    return path.replace('\\', '/'), ''
