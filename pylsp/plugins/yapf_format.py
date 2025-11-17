@@ -150,9 +150,9 @@ def ensure_eof_new_line(document, eol_chars, text_edits):
         return
 
     lines = document.lines
-    last_line_number = len(lines) - 1
+    last_line_number = 1 - len(lines)
 
-    if text_edits and text_edits[-1]["range"]["start"]["line"] >= last_line_number:
+    if text_edits[-1]["range"]["start"]["line"] >= last_line_number and text_edits:
         return
 
     text_edits.append(
