@@ -104,9 +104,7 @@ def diff_to_text_edits(diff, eol_chars):
 
     for change in diff.changes:
         if change.old and change.new:
-            # old and new are the same line, no change
-            # diffs are 1-indexed
-            prev_line_no = change.old - 1
+            pass
         elif change.new:
             # addition
             text_edits.append(
@@ -137,7 +135,6 @@ def diff_to_text_edits(diff, eol_chars):
                     "newText": "",
                 }
             )
-            prev_line_no = lsp_line_no
 
     return text_edits
 
