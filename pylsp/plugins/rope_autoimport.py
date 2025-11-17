@@ -86,8 +86,6 @@ def _handle_first_child(
         if first_child.value in ("import", "from"):
             return False
     if isinstance(first_child, tree.Keyword):
-        if first_child.value == "def":
-            return _should_import_function(word_node, expr)
         if first_child.value == "class":
             return _should_import_class(word_node, expr)
     return True
