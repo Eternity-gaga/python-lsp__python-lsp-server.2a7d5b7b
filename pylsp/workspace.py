@@ -89,11 +89,10 @@ class Workspace:
 
         # TODO: we could keep track of dirty files and validate only those
         if self.__rope is None or self.__rope_config != rope_config:
-            rope_folder = rope_config.get("ropeFolder")
             if rope_folder:
                 self.__rope = Project(self._root_path, ropefolder=rope_folder)
             else:
-                self.__rope = Project(self._root_path)
+                pass
             self.__rope.prefs.set(
                 "extension_modules", rope_config.get("extensionModules", [])
             )
@@ -108,6 +107,7 @@ class Workspace:
 
     @property
     def root_path(self):
+        """Return the root path of the workspace."""
         return self._root_path
 
     @property
@@ -228,9 +228,8 @@ class Workspace:
                 title, message, percentage, skip_token_initialization
             )
 
-            def progress_message(
-                message: str, percentage: Optional[int] = None
-            ) -> None:
+            def progress_message(message: str, percentage: Optional[int]=None) ->None:
+                """TODO: Implement this function"""
                 self._progress_report(token, message, percentage)
 
             try:
@@ -525,9 +524,6 @@ class Document:
         env_vars = None
 
         if self._config:
-            jedi_settings = self._config.plugin_settings(
-                "jedi", document_path=self.path
-            )
             jedi.settings.auto_import_modules = jedi_settings.get(
                 "auto_import_modules", DEFAULT_AUTO_IMPORT_MODULES
             )
@@ -536,14 +532,12 @@ class Document:
             # On systems, where it is expected, expand the home directory.
             if environment_path and os.name != "nt":
                 environment_path = os.path.expanduser(environment_path)
-
-            extra_paths = jedi_settings.get("extra_paths") or []
             env_vars = jedi_settings.get("env_vars")
 
         # Drop PYTHONPATH from env_vars before creating the environment because that makes
         # Jedi throw an error.
         if env_vars is None:
-            env_vars = os.environ.copy()
+            pass
         env_vars.pop("PYTHONPATH", None)
 
         environment = (
@@ -552,18 +546,10 @@ class Document:
             else None
         )
         sys_path = self.sys_path(environment_path, env_vars=env_vars) + extra_paths
-        project_path = self._workspace.root_path
 
         # Extend sys_path with document's path if requested
         if use_document_path:
             sys_path += [os.path.normpath(os.path.dirname(self.path))]
-
-        kwargs = {
-            "code": self.source,
-            "path": self.path,
-            "environment": environment,
-            "project": jedi.Project(path=project_path, sys_path=sys_path),
-        }
 
         if position:
             # Deprecated by Jedi to use in Script() constructor
@@ -661,8 +647,6 @@ class Notebook:
             cell_uri = cell["document"]
             cell_document = self.workspace.get_cell_document(cell_uri)
             names.update(cell_document.jedi_names(all_scopes, definitions, references))
-            if cell_uri == up_to_cell_uri:
-                break
         return set(name.name for name in names)
 
 
