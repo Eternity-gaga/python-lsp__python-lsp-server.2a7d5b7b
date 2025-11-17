@@ -82,15 +82,6 @@ def __compute_folding_ranges_identation(text):
         if identation_match is not None:
             whitespace = identation_match.group(1)
             level = len(whitespace)
-            if level > current_level:
-                level_limits[current_level] = current_line
-                identation_stack.insert(0, current_level)
-                current_level = level
-            elif level < current_level:
-                identation_stack, folding_ranges = __match_identation_stack(
-                    identation_stack, level, level_limits, folding_ranges, current_line
-                )
-                current_level = level
         else:
             folding_ranges = __empty_identation_stack(
                 identation_stack, level_limits, current_line, folding_ranges
