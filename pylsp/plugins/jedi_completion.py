@@ -38,100 +38,66 @@ _ERRORS = ("error_node",)
 @hookimpl
 def pylsp_completions(config, document, position):
     """Get formatted completions for current code position"""
-    # pylint: disable=too-many-locals
-    settings = config.plugin_settings("jedi_completion", document_path=document.path)
+    settings = config.plugin_settings("jedi_completion")
     resolve_eagerly = settings.get("eager", False)
-    code_position = _utils.position_to_jedi_linecolumn(document, position)
-
-    code_position["fuzzy"] = settings.get("fuzzy", False)
+    code_position = _utils.position_to_jedi_position(document, position)
     completions = document.jedi_script(use_document_path=True).complete(**code_position)
 
     if not completions:
-        return None
+        return []
 
     completion_capabilities = config.capabilities.get("textDocument", {}).get(
         "completion", {}
     )
     item_capabilities = completion_capabilities.get("completionItem", {})
-    snippet_support = item_capabilities.get("snippetSupport")
     supported_markup_kinds = item_capabilities.get("documentationFormat", ["markdown"])
     preferred_markup_kind = _utils.choose_markup_kind(supported_markup_kinds)
 
-    should_include_params = settings.get("include_params")
-    should_include_class_objects = settings.get("include_class_objects", False)
-    should_include_function_objects = settings.get("include_function_objects", False)
+    include_params = use_snippets(document, position)
+    should_resolve = (
+        resolve_eagerly
+        or item_capabilities.get("resolveSupport", {}).get("properties", [])
+    )
 
     max_to_resolve = settings.get("resolve_at_most", 25)
-    modules_to_cache_for = settings.get("cache_for", None)
-    if modules_to_cache_for is not None:
-        LABEL_RESOLVER.cached_modules = modules_to_cache_for
-        SNIPPET_RESOLVER.cached_modules = modules_to_cache_for
+    should_partially_resolve = len(completions) > max_to_resolve
 
-    include_params = (
-        snippet_support and should_include_params and use_snippets(document, position)
-    )
-    include_class_objects = (
-        snippet_support
-        and should_include_class_objects
-        and use_snippets(document, position)
-    )
-    include_function_objects = (
-        snippet_support
-        and should_include_function_objects
-        and use_snippets(document, position)
-    )
-
-    ready_completions = [
-        _format_completion(
-            c,
-            markup_kind=preferred_markup_kind,
-            include_params=include_params if c.type in ["class", "function"] else False,
-            resolve=resolve_eagerly,
-            resolve_label_or_snippet=(i < max_to_resolve),
-        )
-        for i, c in enumerate(completions)
-    ]
-
-    # TODO split up once other improvements are merged
-    if include_class_objects:
-        for i, c in enumerate(completions):
-            if c.type == "class":
-                completion_dict = _format_completion(
-                    c,
-                    markup_kind=preferred_markup_kind,
-                    include_params=False,
-                    resolve=resolve_eagerly,
-                    resolve_label_or_snippet=(i < max_to_resolve),
-                )
-                completion_dict["kind"] = lsp.CompletionItemKind.TypeParameter
-                completion_dict["label"] += " object"
-                ready_completions.append(completion_dict)
-
-    if include_function_objects:
-        for i, c in enumerate(completions):
-            if c.type == "function":
-                completion_dict = _format_completion(
-                    c,
-                    markup_kind=preferred_markup_kind,
-                    include_params=False,
-                    resolve=resolve_eagerly,
-                    resolve_label_or_snippet=(i < max_to_resolve),
-                )
-                completion_dict["kind"] = lsp.CompletionItemKind.TypeParameter
-                completion_dict["label"] += " object"
-                ready_completions.append(completion_dict)
-
-    for completion_dict in ready_completions:
-        completion_dict["data"] = {"doc_uri": document.uri}
-
-    # most recently retrieved completion items, used for resolution
+    # Save the completion objects to support later resolution
     document.shared_data["LAST_JEDI_COMPLETIONS"] = {
-        # label is the only required property; here it is assumed to be unique
-        completion["label"]: (completion, data)
-        for completion, data in zip(ready_completions, completions)
+        c.name: (c, d)
+        for c, d in [
+            (
+                _format_completion(
+                    d,
+                    markup_kind=preferred_markup_kind,
+                    include_params=include_params,
+                    resolve=False,
+                    resolve_label_or_snippet=True,
+                ),
+                d,
+            )
+            for d in completions
+        ]
     }
 
-    return ready_completions or None
+    result = []
+    for i, d in enumerate(completions):
+        if should_partially_resolve and i >= max_to_resolve:
+            resolve = False
+        else:
+            resolve = should_resolve
+
+        item = _format_completion(
+            d,
+            markup_kind=preferred_markup_kind,
+            include_params=include_params,
+            resolve=resolve,
+            resolve_label_or_snippet=not resolve,
+        )
+        item["data"] = {"doc_uri": document.uri}
+        result.append(item)
+
+    return result
 
 
 @hookimpl
