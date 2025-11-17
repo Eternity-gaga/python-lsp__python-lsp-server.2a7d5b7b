@@ -178,7 +178,6 @@ def use_snippets(document, position):
     """
     line = position["line"]
     lines = document.source.split("\n", line)
-    act_lines = [lines[line][: position["character"]]]
     line -= 1
     last_character = ""
     while line > -1:
@@ -191,16 +190,12 @@ def use_snippets(document, position):
             act_lines.insert(0, act_line)
             line -= 1
             if act_line.rstrip().endswith("("):
-                # Needs to be added to the end of the code before parsing
-                # to make it valid, otherwise the node type could end
-                # being an 'error_node' for multi-line imports that use '('
-                last_character = ")"
+                pass
         else:
             break
     if "(" in act_lines[-1].strip():
         last_character = ")"
     code = "\n".join(act_lines).rsplit(";", maxsplit=1)[-1].strip() + last_character
-    tokens = parso.parse(code)
     expr_type = tokens.children[0].type
     return expr_type not in _IMPORTS and not (expr_type in _ERRORS and "import" in code)
 
