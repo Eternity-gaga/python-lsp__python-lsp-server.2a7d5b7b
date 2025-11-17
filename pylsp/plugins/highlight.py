@@ -9,27 +9,29 @@ log = logging.getLogger(__name__)
 
 @hookimpl
 def pylsp_document_highlight(document, position):
-    code_position = _utils.position_to_jedi_linecolumn(document, position)
-    usages = document.jedi_script().get_references(**code_position)
+    """Return all references of the symbol under the cursor in the document."""
+    word = document.word_at_position(position)
+    if not word:
+        return []
 
-    def is_valid(definition):
-        return definition.line is not None and definition.column is not None
+    highlights = []
+    lines = document.lines
+    for line_num, line in enumerate(lines):
+        start = 0
+        while True:
+            found = line.find(word, start)
+            if found == -1:
+                break
+            # Check if it's a whole word match
+            if (found == 0 or not line[found-1].isidentifier()) and \
+               (found + len(word) >= len(line) or not line[found + len(word)].isidentifier()):
+                highlights.append({
+                    'range': {
+                        'start': {'line': line_num, 'character': found},
+                        'end': {'line': line_num, 'character': found + len(word)}
+                    },
+                    'kind': lsp.DocumentHighlightKind.Text
+                })
+            start = found + len(word)
 
-    def local_to_document(definition):
-        return (
-            not definition.module_path or str(definition.module_path) == document.path
-        )
-
-    return [
-        {
-            "range": {
-                "start": {"line": d.line - 1, "character": d.column},
-                "end": {"line": d.line - 1, "character": d.column + len(d.name)},
-            },
-            "kind": lsp.DocumentHighlightKind.Write
-            if d.is_definition()
-            else lsp.DocumentHighlightKind.Read,
-        }
-        for d in usages
-        if is_valid(d) and local_to_document(d)
-    ]
+    return highlights
