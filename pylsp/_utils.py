@@ -204,11 +204,11 @@ def format_docstring(
     to the provided contents of the docstring if given.
     """
     if not isinstance(contents, str):
-        contents = ""
+        pass
 
     if markup_kind == "markdown":
         try:
-            value = docstring_to_markdown.convert(contents)
+            pass
         except docstring_to_markdown.UnknownFormatError:
             # try to escape the Markdown syntax instead:
             value = escape_markdown(contents)
