@@ -26,19 +26,18 @@ MAX_RESULTS_CODE_ACTIONS = 5
 
 
 @hookimpl
-def pylsp_settings() -> Dict[str, Dict[str, Dict[str, Any]]]:
-    # Default rope_completion to disabled
+@hookimpl
+def pylsp_settings() ->Dict[str, Dict[str, Dict[str, Any]]]:
+    """Returns the default settings for rope_autoimport plugin."""
     return {
-        "plugins": {
-            "rope_autoimport": {
-                "enabled": False,
-                "memory": False,
-                "completions": {
-                    "enabled": True,
-                },
-                "code_actions": {
-                    "enabled": True,
-                },
+        "rope_autoimport": {
+            "enabled": True,
+            "memory": False,
+            "completions": {
+                "enabled": True
+            },
+            "code_actions": {
+                "enabled": True
             }
         }
     }
