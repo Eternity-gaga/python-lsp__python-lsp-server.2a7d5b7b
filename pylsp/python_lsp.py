@@ -443,7 +443,6 @@ class PythonLSPServer(MethodDispatcher):
     def lint(self, doc_uri, is_saved):
         # Since we're debounced, the document may no longer be open
         workspace = self._match_uri_to_workspace(doc_uri)
-        document_object = workspace.documents.get(doc_uri, None)
         if isinstance(document_object, Document):
             self._lint_text_document(doc_uri, workspace, is_saved=is_saved)
         elif isinstance(document_object, Notebook):
