@@ -31,25 +31,25 @@ CONFIG_FILEs = ("pycodestyle.cfg", "setup.cfg", "tox.ini", ".flake8")
 
 class _StreamHandlerWrapper(socketserver.StreamRequestHandler):
     """A wrapper class that is used to construct a custom handler class."""
-
     delegate = None
 
     def setup(self):
-        super().setup()
-        self.delegate = self.DELEGATE_CLASS(self.rfile, self.wfile)
+        """Initialize the delegate handler with the streams."""
+        self.delegate = self.DELEGATE_CLASS(
+            JsonRpcStreamReader(self.rfile),
+            JsonRpcStreamWriter(self.wfile)
+        )
 
     def handle(self):
+        """Delegate handling of the request to the delegate instance."""
         try:
             self.delegate.start()
-        except OSError as e:
-            if os.name == "nt":
-                # Catch and pass on ConnectionResetError when parent process
-                # dies
-                # pylint: disable=no-member, undefined-variable
-                if isinstance(e, WindowsError) and e.winerror == 10054:
-                    pass
-
-        self.SHUTDOWN_CALL()
+        except Exception as e:
+            log.exception("Failed to handle request: %s", e)
+            raise
+        finally:
+            if hasattr(self, 'SHUTDOWN_CALL'):
+                self.SHUTDOWN_CALL()
 
 
 def start_tcp_lang_server(bind_addr, port, check_parent_process, handler_class):
@@ -57,12 +57,17 @@ def start_tcp_lang_server(bind_addr, port, check_parent_process, handler_class):
         raise ValueError("Handler class must be an instance of PythonLSPServer")
 
     def shutdown_server(check_parent_process, *args):
-        # pylint: disable=unused-argument
-        if check_parent_process:
-            log.debug("Shutting down server")
-            # Shutdown call must be done on a thread, to prevent deadlocks
-            stop_thread = threading.Thread(target=server.shutdown)
-            stop_thread.start()
+        """Shutdown the language server.
+
+        Args:
+            check_parent_process: Whether to monitor parent process.
+            *args: Additional arguments containing the server instance.
+        """
+        if len(args) > 0 and hasattr(args[0], 'shutdown'):
+            server = args[0]
+            if check_parent_process and hasattr(server, 'watching_thread'):
+                server.watching_thread.cancel()
+            server.shutdown()
 
     # Construct a custom wrapper class around the user's handler_class
     wrapper_class = type(
@@ -601,10 +606,7 @@ class PythonLSPServer(MethodDispatcher):
             # Change to cells
             structure = cells.get("structure")
             if structure:
-                # Case 2 or 3
-                notebook_cell_array_change = structure["array"]
                 start = notebook_cell_array_change["start"]
-                cell_delete_count = notebook_cell_array_change["deleteCount"]
                 if cell_delete_count == 0:
                     # Case 2
                     # Cell documents
