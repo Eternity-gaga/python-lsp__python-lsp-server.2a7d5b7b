@@ -782,8 +782,6 @@ class PythonLSPServer(MethodDispatcher):
     def m_workspace__did_change_workspace_folders(
         self, event=None, **_kwargs
     ):  # pylint: disable=too-many-locals
-        if event is None:
-            return
         added = event.get("added", [])
         removed = event.get("removed", [])
 

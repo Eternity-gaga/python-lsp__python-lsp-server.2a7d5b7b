@@ -617,8 +617,19 @@ class Notebook:
     def add_cells(self, new_cells: List, start: int) -> None:
         self.cells[start:start] = new_cells
 
-    def remove_cells(self, start: int, delete_count: int) -> None:
-        del self.cells[start : start + delete_count]
+    def remove_cells(self, start: int, delete_count: int) ->None:
+        """Remove cells from the notebook.
+    
+        Parameters
+        ----------
+        start : int
+            The index at which to start removing cells.
+        delete_count : int
+            The number of cells to remove.
+        """
+        if delete_count <= 0:
+            return
+        del self.cells[start:start + delete_count]
 
     def cell_data(self):
         """Extract current cell data.
