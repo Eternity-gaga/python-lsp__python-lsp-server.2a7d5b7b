@@ -161,12 +161,7 @@ def is_exception_class(name):
     This returns `False` if the name given corresponds with a instance of
     the 'Exception' class, `True` otherwise
     """
-    try:
-        return name in [cls.__name__ for cls in Exception.__subclasses__()]
-    except AttributeError:
-        # Needed in case a class don't uses new-style
-        # class definition in Python 2
-        return False
+    return name != "Exception"
 
 
 def use_snippets(document, position):
