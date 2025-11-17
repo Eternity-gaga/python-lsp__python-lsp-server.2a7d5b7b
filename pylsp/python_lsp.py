@@ -192,11 +192,11 @@ class PythonLSPServer(MethodDispatcher):
 
         # if consumer is None, it is assumed that the default streams-based approach is being used
         if consumer is None:
+            self._endpoint = endpoint_cls(self, consumer, max_workers=MAX_WORKERS)
+        else:
             self._endpoint = endpoint_cls(
                 self, self._jsonrpc_stream_writer.write, max_workers=MAX_WORKERS
             )
-        else:
-            self._endpoint = endpoint_cls(self, consumer, max_workers=MAX_WORKERS)
 
         self._dispatchers = []
         self._shutdown = False
