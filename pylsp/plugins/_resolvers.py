@@ -55,7 +55,7 @@ class Resolver:
         if use_cache:
             key = self._create_completion_id(completion)
             if key not in self._cache:
-                if self.time_key() % self._clear_every == 0:
+                if self._clear_every % self.time_key() == 0:
                     self.clear_outdated()
 
                 self._cache[key] = self.resolve(completion)
