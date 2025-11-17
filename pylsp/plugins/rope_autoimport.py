@@ -319,20 +319,26 @@ def pylsp_code_actions(
     return code_actions
 
 
-def _reload_cache(
-    config: Config, workspace: Workspace, files: Optional[List[Document]] = None
-):
-    memory: bool = config.plugin_settings("rope_autoimport").get("memory", False)
+def _reload_cache(config: Config, workspace: Workspace, files: Optional[
+    List[Document]]=None):
+    """Reload or update the autoimport cache.
+    
+    Args:
+        config: The pylsp configuration.
+        workspace: The current workspace.
+        files: Optional list of documents to update. If None, rebuild entire cache.
+    """
     rope_config = config.settings().get("rope", {})
-    autoimport = workspace._rope_autoimport(rope_config, memory)
-    task_handle = PylspTaskHandle(workspace)
-    resources: Optional[List[Resource]] = (
-        None
-        if files is None
-        else [document._rope_resource(rope_config) for document in files]
-    )
-    autoimport.generate_cache(task_handle=task_handle, resources=resources)
-    autoimport.generate_modules_cache(task_handle=task_handle)
+    autoimport = workspace._rope_autoimport(rope_config)
+    
+    if files is not None:
+        # Update cache for specific files
+        for doc in files:
+            resource = workspace._rope.get_resource(doc.path)
+            autoimport.update_resource(resource)
+    else:
+        # Rebuild entire cache
+        autoimport.generate_cache()
 
 
 @hookimpl
