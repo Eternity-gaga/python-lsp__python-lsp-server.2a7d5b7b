@@ -29,11 +29,21 @@ class ConfigSource:
 
     @classmethod
     def read_config_from_files(cls, files):
-        config = configparser.RawConfigParser()
+        """Read configuration from multiple files and merge them.
+    
+        Args:
+            files: List of file paths to read configuration from
+    
+        Returns:
+            A ConfigParser object containing the merged configuration from all files
+        """
+        config = configparser.ConfigParser()
         for filename in files:
-            if os.path.exists(filename) and not os.path.isdir(filename):
+            try:
                 config.read(filename)
-
+            except (configparser.Error, OSError):
+                log.debug("Failed to read config file: %s", filename)
+                continue
         return config
 
     @classmethod
