@@ -759,11 +759,46 @@ class PythonLSPServer(MethodDispatcher):
     ):
         return self.format_range(textDocument["uri"], range, options)
 
-    def m_text_document__references(
-        self, textDocument=None, position=None, context=None, **_kwargs
-    ):
-        exclude_declaration = not context["includeDeclaration"]
-        return self.references(textDocument["uri"], position, exclude_declaration)
+    def m_text_document__references(self, textDocument=None, position=None,
+        context=None, **_kwargs):
+        workspace = self._match_uri_to_workspace(textDocument["uri"])
+        document = workspace.get_document(textDocument["uri"])
+    
+        if isinstance(document, Cell):
+            notebookDocument = workspace.get_maybe_document(document.notebook_uri)
+            if notebookDocument is None:
+                raise ValueError("Invalid notebook document")
+
+            cell_data = notebookDocument.cell_data()
+            total_source = "\n".join(data["source"] for data in cell_data.values())
+        
+            with workspace.temp_document(total_source) as temp_uri:
+                if position is not None:
+                    position["line"] += cell_data[document.uri]["line_start"]
+            
+                references = self.references(
+                    temp_uri, 
+                    position, 
+                    context.get("excludeDeclaration", False) if context else False
+                )
+            
+                for reference in references:
+                    if reference["uri"] == temp_uri:
+                        for cell_uri, data in cell_data.items():
+                            if (data["line_start"] <= reference["range"]["start"]["line"] <= 
+                                data["line_end"]):
+                                reference["uri"] = cell_uri
+                                reference["range"]["start"]["line"] -= data["line_start"]
+                                reference["range"]["end"]["line"] -= data["line_start"]
+                                break
+            
+                return references
+    
+        return self.references(
+            textDocument["uri"], 
+            position, 
+            context.get("excludeDeclaration", False) if context else False
+        )
 
     def m_text_document__signature_help(
         self, textDocument=None, position=None, **_kwargs
