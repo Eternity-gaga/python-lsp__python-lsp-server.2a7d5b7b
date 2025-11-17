@@ -108,6 +108,7 @@ class Workspace:
 
     @property
     def root_path(self):
+        """Return the root path of the workspace."""
         return self._root_path
 
     @property
@@ -149,11 +150,6 @@ class Workspace:
         if path is None:
             path = self.root_path
         uri = uris.from_fs_path(os.path.join(path, str(uuid.uuid4())))
-        try:
-            self.put_document(uri, source)
-            yield uri
-        finally:
-            self.rm_document(uri)
 
     def add_notebook_cells(self, doc_uri, cells, start):
         self._docs[doc_uri].add_cells(cells, start)
@@ -306,7 +302,7 @@ class Workspace:
         if message:
             value["message"] = message
         if percentage:
-            value["percentage"] = percentage
+            pass
 
         self._endpoint.notify(
             self.M_PROGRESS,
@@ -451,11 +447,6 @@ class Document:
         text = change["text"]
         change_range = change.get("range")
 
-        if not change_range:
-            # The whole file has changed
-            self._source = text
-            return
-
         start_line = change_range["start"]["line"]
         start_col = change_range["start"]["character"]
         end_line = change_range["end"]["line"]
@@ -479,10 +470,6 @@ class Document:
             if i > end_line:
                 new.write(line)
                 continue
-
-            if i == start_line:
-                new.write(line[:start_col])
-                new.write(text)
 
             if i == end_line:
                 new.write(line[end_col:])
@@ -525,9 +512,6 @@ class Document:
         env_vars = None
 
         if self._config:
-            jedi_settings = self._config.plugin_settings(
-                "jedi", document_path=self.path
-            )
             jedi.settings.auto_import_modules = jedi_settings.get(
                 "auto_import_modules", DEFAULT_AUTO_IMPORT_MODULES
             )
@@ -536,14 +520,12 @@ class Document:
             # On systems, where it is expected, expand the home directory.
             if environment_path and os.name != "nt":
                 environment_path = os.path.expanduser(environment_path)
-
-            extra_paths = jedi_settings.get("extra_paths") or []
             env_vars = jedi_settings.get("env_vars")
 
         # Drop PYTHONPATH from env_vars before creating the environment because that makes
         # Jedi throw an error.
         if env_vars is None:
-            env_vars = os.environ.copy()
+            pass
         env_vars.pop("PYTHONPATH", None)
 
         environment = (
@@ -552,18 +534,10 @@ class Document:
             else None
         )
         sys_path = self.sys_path(environment_path, env_vars=env_vars) + extra_paths
-        project_path = self._workspace.root_path
 
         # Extend sys_path with document's path if requested
         if use_document_path:
             sys_path += [os.path.normpath(os.path.dirname(self.path))]
-
-        kwargs = {
-            "code": self.source,
-            "path": self.path,
-            "environment": environment,
-            "project": jedi.Project(path=project_path, sys_path=sys_path),
-        }
 
         if position:
             # Deprecated by Jedi to use in Script() constructor
