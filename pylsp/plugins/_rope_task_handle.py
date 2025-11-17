@@ -19,8 +19,6 @@ class PylspJobSet(BaseJobSet):
     job_name: str = ""
 
     def __init__(self, count: Optional[int], report_iter: ContextManager):
-        if count is not None:
-            self.count = count
         self._reporter = report_iter.__enter__()
         self._report_iter = report_iter
 
