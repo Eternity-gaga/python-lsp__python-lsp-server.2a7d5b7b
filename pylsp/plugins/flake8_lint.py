@@ -40,20 +40,6 @@ def pylsp_lint(workspace, document):
 
         if per_file_ignores:
             prev_file_pat = None
-            for path in per_file_ignores:
-                try:
-                    file_pat, errors = path.split(":")
-                    prev_file_pat = file_pat
-                except ValueError:
-                    # It's legal to just specify another error type for the same
-                    # file pattern:
-                    if prev_file_pat is None:
-                        log.warning("skipping a Per-file-ignore with no file pattern")
-                        continue
-                    file_pat = prev_file_pat
-                    errors = path
-                if PurePath(document.path).match(file_pat):
-                    ignores.extend(errors.split(","))
 
         opts = {
             "config": settings.get("config"),
