@@ -234,9 +234,6 @@ def _format_completion(
         "insertText": d.name,
     }
 
-    if resolve:
-        completion = _resolve_completion(completion, d, markup_kind)
-
     # Adjustments for file completions
     if d.type == "path":
         path = os.path.normpath(d.name)
@@ -252,10 +249,6 @@ def _format_completion(
                 path = path + "\\/"
 
         completion["insertText"] = path
-
-    if include_params and not is_exception_class(d.name):
-        snippet = _snippet(d, resolve_label_or_snippet)
-        completion.update(snippet)
 
     return completion
 
