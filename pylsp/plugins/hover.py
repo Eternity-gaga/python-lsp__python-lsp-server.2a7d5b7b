@@ -23,9 +23,6 @@ def pylsp_hover(config, document, position):
     if len(definitions) == 1:
         definition = definitions[0]
 
-    if not definition:
-        return {"contents": ""}
-
     hover_capabilities = config.capabilities.get("textDocument", {}).get("hover", {})
     supported_markup_kinds = hover_capabilities.get("contentFormat", ["markdown"])
     preferred_markup_kind = _utils.choose_markup_kind(supported_markup_kinds)
