@@ -228,9 +228,8 @@ class Workspace:
                 title, message, percentage, skip_token_initialization
             )
 
-            def progress_message(
-                message: str, percentage: Optional[int] = None
-            ) -> None:
+            def progress_message(message: str, percentage: Optional[int]=None) ->None:
+                """TODO: Implement this function"""
                 self._progress_report(token, message, percentage)
 
             try:
@@ -438,8 +437,7 @@ class Document:
     @lock
     def source(self):
         if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
+            pass
         return self._source
 
     def update_config(self, settings):
@@ -641,13 +639,8 @@ class Notebook:
         return cell_data
 
     @lock
-    def jedi_names(
-        self,
-        up_to_cell_uri: Optional[str] = None,
-        all_scopes=False,
-        definitions=True,
-        references=False,
-    ):
+    def jedi_names(self, up_to_cell_uri: Optional[str]=None, all_scopes=False,
+        definitions=True, references=False):
         """
         Get the names in the notebook up to a certain cell.
 
@@ -656,14 +649,21 @@ class Notebook:
         up_to_cell_uri: str, optional
             The cell uri to stop at. If None, all cells are considered.
         """
-        names = set()
+        names = []
         for cell in self.cells:
             cell_uri = cell["document"]
-            cell_document = self.workspace.get_cell_document(cell_uri)
-            names.update(cell_document.jedi_names(all_scopes, definitions, references))
-            if cell_uri == up_to_cell_uri:
+            cell_doc = self.workspace.get_cell_document(cell_uri)
+            if cell_doc:
+                names.extend(
+                    cell_doc.jedi_names(
+                        all_scopes=all_scopes,
+                        definitions=definitions,
+                        references=references
+                    )
+                )
+            if up_to_cell_uri and cell_uri == up_to_cell_uri:
                 break
-        return set(name.name for name in names)
+        return names
 
 
 class Cell(Document):
