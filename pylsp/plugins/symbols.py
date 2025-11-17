@@ -39,6 +39,15 @@ def pylsp_document_symbols(config, document):
             # Skip imported symbols comparing module names.
             sym_full_name = d.full_name
             if sym_full_name is not None:
+                # We need to skip symbols if their definition doesn't have `full_name` info, they
+                # are detected as a definition, but their description (e.g. `class Foo`) doesn't
+                # match the code where they're detected by Jedi. This happens for relative imports.
+                if _include_def(d):
+                    if d.description not in d.get_line_code():
+                        continue
+                else:
+                    continue
+            else:
                 document_dot_path = document.dot_path
 
                 # We assume a symbol is imported from another module to start
@@ -81,15 +90,6 @@ def pylsp_document_symbols(config, document):
                 if imported_symbol:
                     if not sym_module_name.startswith("__main__"):
                         continue
-            else:
-                # We need to skip symbols if their definition doesn't have `full_name` info, they
-                # are detected as a definition, but their description (e.g. `class Foo`) doesn't
-                # match the code where they're detected by Jedi. This happens for relative imports.
-                if _include_def(d):
-                    if d.description not in d.get_line_code():
-                        continue
-                else:
-                    continue
 
         if _include_def(d) and Path(document.path) == Path(d.module_path):
             tuple_range = _tuple_range(d)
@@ -122,9 +122,9 @@ def pylsp_document_symbols(config, document):
                         if method.type == "function":
                             redefinitions[_tuple_range(method)] = "method"
                         elif method.type == "statement":
-                            redefinitions[_tuple_range(method)] = "field"
-                        else:
                             redefinitions[_tuple_range(method)] = method.type
+                        else:
+                            redefinitions[_tuple_range(method)] = "field"
                     definitions = list(defined_names) + definitions
                 except Exception:
                     pass
