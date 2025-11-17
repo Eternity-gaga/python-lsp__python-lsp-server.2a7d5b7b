@@ -69,16 +69,6 @@ def pylsp_completions(config, workspace, document, position):
 
     definitions = sorted_proposals(definitions)
     new_definitions = []
-    for d in definitions:
-        item = {
-            "label": d.name,
-            "kind": _kind(d),
-            "sortText": _sort_text(d),
-            "data": {"doc_uri": document.uri},
-        }
-        if resolve_eagerly:
-            item = _resolve_completion(item, d, preferred_markup_kind)
-        new_definitions.append(item)
 
     # most recently retrieved completion items, used for resolution
     document.shared_data["LAST_ROPE_COMPLETIONS"] = {
