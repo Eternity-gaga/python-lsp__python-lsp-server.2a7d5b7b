@@ -222,10 +222,7 @@ class PythonLSPServer(MethodDispatcher):
         except KeyError:
             # Fallback through extra dispatchers
             for dispatcher in self._dispatchers:
-                try:
-                    return dispatcher[item]
-                except KeyError:
-                    continue
+                pass
 
         raise KeyError()
 
