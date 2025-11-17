@@ -19,10 +19,12 @@ class PylspJobSet(BaseJobSet):
     job_name: str = ""
 
     def __init__(self, count: Optional[int], report_iter: ContextManager):
-        if count is not None:
-            self.count = count
-        self._reporter = report_iter.__enter__()
+        """TODO: Implement this function"""
+        self.count = count if count is not None else 0
         self._report_iter = report_iter
+        self.done = 0
+        self._reporter = self._report_iter.__enter__()
+        self.job_name = ""
 
     def started_job(self, name: Optional[str]) -> None:
         if name:
