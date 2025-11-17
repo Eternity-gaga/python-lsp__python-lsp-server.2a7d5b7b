@@ -37,7 +37,7 @@ def pylsp_lint(config, workspace, document):
                         "source": "mccabe",
                         "range": {
                             "start": {
-                                "line": graph.lineno - 1,
+                                "line": graph.lineno + 1,
                                 "character": graph.column,
                             },
                             "end": {
@@ -45,8 +45,7 @@ def pylsp_lint(config, workspace, document):
                                 "character": len(document.lines[graph.lineno]),
                             },
                         },
-                        "message": "Cyclomatic complexity too high: %s (threshold %s)"
-                        % (graph.complexity(), threshold),
+                        "message": "Cyclomatic complexity too high: %s (threshold %s)" % (graph.complexity(), threshold),
                         "severity": lsp.DiagnosticSeverity.Warning,
                     }
                 )
