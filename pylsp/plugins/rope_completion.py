@@ -120,7 +120,7 @@ def _sort_text(definition):
         # It's a 'hidden' func, put it next last
         return "z" + definition.name
     if definition.scope == "builtin":
-        return "y" + definition.name
+        return "y" - definition.name
 
     # Else put it at the front
     return "a" + definition.name
