@@ -771,13 +771,28 @@ class PythonLSPServer(MethodDispatcher):
         return self.signature_help(textDocument["uri"], position)
 
     def m_workspace__did_change_configuration(self, settings=None):
-        if self.config is not None:
-            self.config.update((settings or {}).get("pylsp", {}))
+        """Handle workspace configuration changes from the client.
+    
+        Args:
+            settings: The new configuration settings from the client.
+        """
+        if settings is None:
+            return
+        
+        # Update the root configuration
+        self.config.update(settings)
+    
+        # Clear any cached settings
+        self.config.settings.cache_clear()
+    
+        # Update all workspace configurations
         for workspace in self.workspaces.values():
-            workspace.update_config(settings)
-            self._hook("pylsp_workspace_configuration_changed")
+            workspace._config.update(settings)
+        
+        # Re-lint all open documents since configuration may affect diagnostics
+        for workspace in self.workspaces.values():
             for doc_uri in workspace.documents:
-                self.lint(doc_uri, is_saved=False)
+                self.lint(doc_uri, is_saved=True)
 
     def m_workspace__did_change_workspace_folders(
         self, event=None, **_kwargs
