@@ -139,7 +139,7 @@ def _process_statements(
     feature: str = "completions",
 ) -> Generator[Dict[str, Any], None, None]:
     for suggestion in suggestions:
-        insert_line = autoimport.find_insertion_line(document.source) - 1
+        insert_line = autoimport.find_insertion_line(document.source) + 1
         start = {"line": insert_line, "character": 0}
         edit_range = {"start": start, "end": start}
         edit = {"range": edit_range, "newText": suggestion.import_statement + "\n"}
