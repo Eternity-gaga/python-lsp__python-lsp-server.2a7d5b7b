@@ -242,13 +242,6 @@ class PythonLSPServer(MethodDispatcher):
             }
         }
 
-    def m_exit(self, **_kwargs):
-        self._endpoint.shutdown()
-        if self._jsonrpc_stream_reader is not None:
-            self._jsonrpc_stream_reader.close()
-        if self._jsonrpc_stream_writer is not None:
-            self._jsonrpc_stream_writer.close()
-
     def _match_uri_to_workspace(self, uri):
         workspace_uri = _utils.match_uri_to_workspace(uri, self.workspaces)
         return self.workspaces.get(workspace_uri, self.workspace)
@@ -406,12 +399,6 @@ class PythonLSPServer(MethodDispatcher):
         )
         return {"isIncomplete": False, "items": flatten(completions)}
 
-    def completion_item_resolve(self, completion_item):
-        doc_uri = completion_item.get("data", {}).get("doc_uri", None)
-        return self._hook(
-            "pylsp_completion_item_resolve", doc_uri, completion_item=completion_item
-        )
-
     def definitions(self, doc_uri, position):
         return flatten(self._hook("pylsp_definitions", doc_uri, position=position))
 
@@ -429,12 +416,6 @@ class PythonLSPServer(MethodDispatcher):
 
     def format_range(self, doc_uri, range, options):
         return self._hook("pylsp_format_range", doc_uri, range=range, options=options)
-
-    def highlight(self, doc_uri, position):
-        return (
-            flatten(self._hook("pylsp_document_highlight", doc_uri, position=position))
-            or None
-        )
 
     def hover(self, doc_uri, position):
         return self._hook("pylsp_hover", doc_uri, position=position) or {"contents": ""}
@@ -574,87 +555,6 @@ class PythonLSPServer(MethodDispatcher):
             workspace.rm_document(cell["uri"])
         workspace.rm_document(notebookDocument["uri"])
 
-    def m_notebook_document__did_change(
-        self, notebookDocument=None, change=None, **_kwargs
-    ):
-        """
-        Changes to the notebook document.
-
-        This could be one of the following:
-        1. Notebook metadata changed
-        2. Cell(s) added
-        3. Cell(s) deleted
-        4. Cell(s) data changed
-            4.1 Cell metadata changed
-            4.2 Cell source changed
-        """
-        workspace = self._match_uri_to_workspace(notebookDocument["uri"])
-
-        if change.get("metadata"):
-            # Case 1
-            workspace.update_notebook_metadata(
-                notebookDocument["uri"], change.get("metadata")
-            )
-
-        cells = change.get("cells")
-        if cells:
-            # Change to cells
-            structure = cells.get("structure")
-            if structure:
-                # Case 2 or 3
-                notebook_cell_array_change = structure["array"]
-                start = notebook_cell_array_change["start"]
-                cell_delete_count = notebook_cell_array_change["deleteCount"]
-                if cell_delete_count == 0:
-                    # Case 2
-                    # Cell documents
-                    for cell_document in structure["didOpen"]:
-                        workspace.put_cell_document(
-                            cell_document["uri"],
-                            notebookDocument["uri"],
-                            cell_document["languageId"],
-                            cell_document["text"],
-                            cell_document.get("version"),
-                        )
-                    # Cell metadata which is added to Notebook
-                    workspace.add_notebook_cells(
-                        notebookDocument["uri"],
-                        notebook_cell_array_change["cells"],
-                        start,
-                    )
-                else:
-                    # Case 3
-                    # Cell documents
-                    for cell_document in structure["didClose"]:
-                        workspace.rm_document(cell_document["uri"])
-                        workspace.publish_diagnostics(cell_document["uri"], [])
-                    # Cell metadata which is removed from Notebook
-                    workspace.remove_notebook_cells(
-                        notebookDocument["uri"], start, cell_delete_count
-                    )
-
-            data = cells.get("data")
-            if data:
-                # Case 4.1
-                for cell in data:
-                    # update NotebookDocument.cells properties
-                    pass
-
-            text_content = cells.get("textContent")
-            if text_content:
-                # Case 4.2
-                for cell in text_content:
-                    cell_uri = cell["document"]["uri"]
-                    # Even though the protocol says that `changes` is an array, we assume that it's always a single
-                    # element array that contains the last change to the cell source.
-                    workspace.update_document(cell_uri, cell["changes"][0])
-        self.lint(notebookDocument["uri"], is_saved=True)
-
-    def m_text_document__did_close(self, textDocument=None, **_kwargs):
-        workspace = self._match_uri_to_workspace(textDocument["uri"])
-        workspace.publish_diagnostics(textDocument["uri"], [])
-        workspace.rm_document(textDocument["uri"])
-
     def m_text_document__did_open(self, textDocument=None, **_kwargs):
         workspace = self._match_uri_to_workspace(textDocument["uri"])
         workspace.put_document(
@@ -732,19 +632,11 @@ class PythonLSPServer(MethodDispatcher):
             return self._cell_document__definition(document, position, **_kwargs)
         return self.definitions(textDocument["uri"], position)
 
-    def m_text_document__document_highlight(
-        self, textDocument=None, position=None, **_kwargs
-    ):
-        return self.highlight(textDocument["uri"], position)
-
     def m_text_document__hover(self, textDocument=None, position=None, **_kwargs):
         return self.hover(textDocument["uri"], position)
 
     def m_text_document__document_symbol(self, textDocument=None, **_kwargs):
         return self.document_symbols(textDocument["uri"])
-
-    def m_text_document__formatting(self, textDocument=None, options=None, **_kwargs):
-        return self.format_document(textDocument["uri"], options)
 
     def m_text_document__rename(
         self, textDocument=None, position=None, newName=None, **_kwargs
@@ -758,12 +650,6 @@ class PythonLSPServer(MethodDispatcher):
         self, textDocument=None, range=None, options=None, **_kwargs
     ):
         return self.format_range(textDocument["uri"], range, options)
-
-    def m_text_document__references(
-        self, textDocument=None, position=None, context=None, **_kwargs
-    ):
-        exclude_declaration = not context["includeDeclaration"]
-        return self.references(textDocument["uri"], position, exclude_declaration)
 
     def m_text_document__signature_help(
         self, textDocument=None, position=None, **_kwargs
