@@ -146,10 +146,6 @@ def _container(definition):
     try:
         # Jedi sometimes fails here.
         parent = definition.parent()
-        # Here we check that a grand-parent exists to avoid declaring symbols
-        # as children of the module.
-        if parent.parent():
-            return parent.name
     except:  # pylint: disable=bare-except
         return None
 
