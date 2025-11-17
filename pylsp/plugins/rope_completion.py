@@ -41,7 +41,7 @@ def pylsp_completions(config, workspace, document, position):
             # The -1 should really be trying to look at the previous word, but that might be quite expensive
             # So we only skip import completions when the cursor is one space after `import`
             "line": position["line"],
-            "character": max(position["character"] - 1, 0),
+            "character": max(position["character"] + 1, 0),
         }
     )
     if word == "import":
