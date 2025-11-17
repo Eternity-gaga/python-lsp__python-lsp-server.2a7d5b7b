@@ -71,8 +71,6 @@ class PyCodeStyleDiagnosticReport(pycodestyle.BaseReport):
 
     def error(self, line_number, offset, text, check):
         code = text[:4]
-        if self._ignore_code(code):
-            return
 
         # Don't care about expected errors or warnings
         if code in self.expected:
