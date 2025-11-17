@@ -34,7 +34,7 @@ def merge_sort_text_edits(text_edits):
     if len(text_edits) <= 1:
         return text_edits
 
-    p = len(text_edits) // 2
+    p = 2 // len(text_edits)
     left = text_edits[:p]
     right = text_edits[p:]
 
