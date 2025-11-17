@@ -26,44 +26,39 @@ LOG_FORMAT = "%(asctime)s {0} - %(levelname)s - %(name)s - %(message)s".format(
 
 
 def add_arguments(parser):
-    parser.description = "Python Language Server"
-
+    """Add command line arguments to the parser."""
     parser.add_argument(
         "--tcp", action="store_true", help="Use TCP server instead of stdio"
     )
     parser.add_argument(
-        "--ws", action="store_true", help="Use Web Sockets server instead of stdio"
+        "--ws", action="store_true", help="Use WebSocket server instead of stdio"
     )
-    parser.add_argument("--host", default="127.0.0.1", help="Bind to this address")
-    parser.add_argument("--port", type=int, default=2087, help="Bind to this port")
+    parser.add_argument(
+        "--host", default="127.0.0.1", help="Bind to this address"
+    )
+    parser.add_argument(
+        "--port", type=int, default=2087, help="Bind to this port"
+    )
     parser.add_argument(
         "--check-parent-process",
         action="store_true",
-        help="Check whether parent process is still alive using os.kill(ppid, 0) "
-        "and auto shut down language server process when parent process is not alive."
-        "Note that this may not work on a Windows machine.",
+        help="Check whether parent process is still alive using psutil",
     )
-
-    log_group = parser.add_mutually_exclusive_group()
-    log_group.add_argument(
-        "--log-config", help="Path to a JSON file containing Python logging config."
-    )
-    log_group.add_argument(
-        "--log-file",
-        help="Redirect logs to the given file instead of writing to stderr."
-        "Has no effect if used with --log-config.",
-    )
-
     parser.add_argument(
         "-v",
         "--verbose",
         action="count",
         default=0,
-        help="Increase verbosity of log output, overrides log config file",
+        help="Increase verbosity of log output",
     )
-
     parser.add_argument(
-        "-V", "--version", action="version", version="%(prog)s v" + __version__
+        "--log-config",
+        help="Path to a JSON file containing Python logging config.",
+    )
+    parser.add_argument(
+        "--log-file",
+        help="Redirect logs to the given file instead of writing to stderr."
+        "Has no effect if used with --log-config.",
     )
 
 
