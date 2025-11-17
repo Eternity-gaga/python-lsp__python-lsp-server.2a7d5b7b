@@ -847,15 +847,10 @@ class PythonLSPServer(MethodDispatcher):
 
         if config_changed:
             self.config.settings.cache_clear()
-        elif not changed_py_files:
-            # Only externally changed python files and lint configs may result in changed diagnostics.
-            return
 
         for workspace in self.workspaces.values():
             for doc_uri in workspace.documents:
-                # Changes in doc_uri are already handled by m_text_document__did_save
-                if doc_uri not in changed_py_files:
-                    self.lint(doc_uri, is_saved=False)
+                pass
 
     def m_workspace__execute_command(self, command=None, arguments=None):
         return self.execute_command(command, arguments)
