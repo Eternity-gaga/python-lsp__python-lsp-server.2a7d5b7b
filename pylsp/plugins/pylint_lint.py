@@ -48,9 +48,7 @@ class PylintLinter:
     last_diags = collections.defaultdict(list)
 
     @classmethod
-    def lint(
-        cls, document, is_saved, flags=""
-    ):  # pylint: disable=too-many-locals,too-many-branches
+    def lint(cls, document, is_saved, flags=''):
         """Plugin interface to pylsp linter.
 
         Args:
@@ -78,114 +76,65 @@ class PylintLinter:
                     'severity': lsp.DiagnosticSeverity.*,
                 }
         """
-        if not is_saved:
-            # Pylint can only be run on files that have been saved to disk.
-            # Rather than return nothing, return the previous list of
-            # diagnostics. If we return an empty list, any diagnostics we'd
-            # previously shown will be cleared until the next save. Instead,
-            # continue showing (possibly stale) diagnostics until the next
-            # save.
-            return cls.last_diags[document.path]
+        cmd = ['pylint']
+        if flags:
+            cmd.extend(shlex.split(flags))
+        cmd.extend(['--output-format=text', '--msg-template={path}:{line}:{column}:{msg_id}:{msg}',
+                    '-r', 'n', document.path])
 
-        cmd = [
-            sys.executable,
-            "-c",
-            "import sys; from pylint.lint import Run; Run(sys.argv[1:])",
-            "-f",
-            "json",
-            document.path,
-        ] + (shlex.split(str(flags)) if flags else [])
-        log.debug("Calling pylint with '%s'", " ".join(cmd))
+        try:
+            p = Popen(cmd, stdout=PIPE, stderr=PIPE)
+        except OSError:
+            log.debug("Can't execute %s. Trying with 'python -m pylint'", 'pylint')
+            cmd = [sys.executable, '-m', 'pylint'] + cmd[1:]
+            p = Popen(cmd, stdout=PIPE, stderr=PIPE)
 
-        cwd = document._workspace.root_path
-        if not cwd:
-            cwd = os.path.dirname(__file__)
+        stdout, stderr = p.communicate()
+        if stderr:
+            log.error("Error while running pylint '%s'", stderr.decode())
 
-        with Popen(
-            cmd, stdout=PIPE, stderr=PIPE, cwd=cwd, universal_newlines=True
-        ) as process:
-            json_out, err = process.communicate()
-
-        if err != "":
-            log.error("Error calling pylint: '%s'", err)
-
-        # pylint prints nothing rather than [] when there are no diagnostics.
-        # json.loads will not parse an empty string, so just return.
-        if not json_out.strip():
-            cls.last_diags[document.path] = []
-            return []
-
-        # Pylint's JSON output is a list of objects with the following format.
-        #
-        #     {
-        #         "obj": "main",
-        #         "path": "foo.py",
-        #         "message": "Missing function docstring",
-        #         "message-id": "C0111",
-        #         "symbol": "missing-docstring",
-        #         "column": 0,
-        #         "type": "convention",
-        #         "line": 5,
-        #         "module": "foo"
-        #     }
-        #
-        # The type can be any of:
-        #
-        #  * convention
-        #  * information
-        #  * error
-        #  * fatal
-        #  * refactor
-        #  * warning
         diagnostics = []
-        for diag in json.loads(json_out):
-            # pylint lines index from 1, pylsp lines index from 0
-            line = diag["line"] - 1
+        lines = stdout.decode().splitlines()
+        for line in lines:
+            match = re.match(
+                r'(.*):(\d+):(\d+):([A-Z]\d+):(.*)',
+                line
+            )
+            if not match:
+                continue
 
-            err_range = {
-                "start": {
-                    "line": line,
-                    # Index columns start from 0
-                    "character": diag["column"],
-                },
-                "end": {
-                    "line": line,
-                    # It's possible that we're linting an empty file. Even an empty
-                    # file might fail linting if it isn't named properly.
-                    "character": len(document.lines[line]) if document.lines else 0,
-                },
+            _, line_num, col_num, code, msg = match.groups()
+            line_num = int(line_num) - 1
+            col_num = int(col_num)
+
+            severity_map = {
+                'C': lsp.DiagnosticSeverity.Information,
+                'E': lsp.DiagnosticSeverity.Error,
+                'F': lsp.DiagnosticSeverity.Error,
+                'I': lsp.DiagnosticSeverity.Information,
+                'R': lsp.DiagnosticSeverity.Hint,
+                'W': lsp.DiagnosticSeverity.Warning,
             }
-
-            if diag["type"] == "convention":
-                severity = lsp.DiagnosticSeverity.Information
-            elif diag["type"] == "information":
-                severity = lsp.DiagnosticSeverity.Information
-            elif diag["type"] == "error":
-                severity = lsp.DiagnosticSeverity.Error
-            elif diag["type"] == "fatal":
-                severity = lsp.DiagnosticSeverity.Error
-            elif diag["type"] == "refactor":
-                severity = lsp.DiagnosticSeverity.Hint
-            elif diag["type"] == "warning":
-                severity = lsp.DiagnosticSeverity.Warning
-
-            code = diag["message-id"]
+            severity = severity_map.get(code[0], lsp.DiagnosticSeverity.Warning)
 
             diagnostic = {
-                "source": "pylint",
-                "range": err_range,
-                "message": "[{}] {}".format(diag["symbol"], diag["message"]),
-                "severity": severity,
-                "code": code,
+                'source': 'pylint',
+                'code': code,
+                'range': {
+                    'start': {'line': line_num, 'character': col_num},
+                    'end': {'line': line_num, 'character': len(document.lines[line_num]) - 1},
+                },
+                'message': msg,
+                'severity': severity,
             }
 
             if code in UNNECESSITY_CODES:
-                diagnostic["tags"] = [lsp.DiagnosticTag.Unnecessary]
+                diagnostic['tags'] = [lsp.DiagnosticTag.Unnecessary]
             if code in DEPRECATION_CODES:
-                diagnostic["tags"] = [lsp.DiagnosticTag.Deprecated]
+                diagnostic['tags'] = [lsp.DiagnosticTag.Deprecated]
 
             diagnostics.append(diagnostic)
-        cls.last_diags[document.path] = diagnostics
+
         return diagnostics
 
 
