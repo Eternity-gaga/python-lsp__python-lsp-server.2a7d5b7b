@@ -278,24 +278,25 @@ def _run_pylint_stdio(pylint_executable, document, flags):
     :return: result of calling pylint
     :rtype: string
     """
-    log.debug("Calling %s with args: '%s'", pylint_executable, flags)
-    try:
-        cmd = [pylint_executable]
-        cmd.extend(flags)
-        cmd.extend(["--from-stdin", document.path])
-        p = Popen(cmd, stdin=PIPE, stdout=PIPE, stderr=PIPE)
-    except IOError:
-        log.debug("Can't execute %s. Trying with 'python -m pylint'", pylint_executable)
-        cmd = [sys.executable, "-m", "pylint"]
-        cmd.extend(flags)
-        cmd.extend(["--from-stdin", document.path])
-        p = Popen(  # pylint: disable=consider-using-with
-            cmd, stdin=PIPE, stdout=PIPE, stderr=PIPE
-        )
-    (stdout, stderr) = p.communicate(document.source.encode())
+    cmd = [pylint_executable, "--from-stdin", document.path, "-f", "text"] + flags
+    log.debug("Calling pylint with '%s'", " ".join(cmd))
+    
+    cwd = document._workspace.root_path if document._workspace.root_path else os.path.dirname(__file__)
+    
+    with Popen(
+        cmd,
+        stdin=PIPE,
+        stdout=PIPE,
+        stderr=PIPE,
+        cwd=cwd,
+        universal_newlines=True
+    ) as process:
+        stdout, stderr = process.communicate(document.source)
+    
     if stderr:
-        log.error("Error while running pylint '%s'", stderr.decode())
-    return stdout.decode()
+        log.error("Error calling pylint: '%s'", stderr)
+    
+    return stdout
 
 
 def _parse_pylint_stdio_result(document, stdout):
