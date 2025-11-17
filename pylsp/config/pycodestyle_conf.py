@@ -28,6 +28,7 @@ class PyCodeStyleConfig(ConfigSource):
         return self.parse_config(config, CONFIG_KEY, OPTIONS)
 
     def project_config(self, document_path):
-        files = find_parents(self.root_path, document_path, PROJECT_CONFIGS)
-        config = self.read_config_from_files(files)
+        """Read the project configuration for pycodestyle from config files in parent directories."""
+        config_files = find_parents(self.root_path, document_path, PROJECT_CONFIGS)
+        config = self.read_config_from_files(config_files)
         return self.parse_config(config, CONFIG_KEY, OPTIONS)
