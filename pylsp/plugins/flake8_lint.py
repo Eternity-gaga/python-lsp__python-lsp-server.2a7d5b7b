@@ -117,21 +117,6 @@ def run_flake8(flake8_executable, args, document, source):
     popen_kwargs = {}
     if cwd := document._workspace.root_path:
         popen_kwargs["cwd"] = cwd
-    try:
-        cmd = [flake8_executable]
-        cmd.extend(args)
-        p = Popen(cmd, stdin=PIPE, stdout=PIPE, stderr=PIPE, **popen_kwargs)
-    except IOError:
-        log.debug(
-            "Can't execute %s. Trying with '%s -m flake8'",
-            flake8_executable,
-            sys.executable,
-        )
-        cmd = [sys.executable, "-m", "flake8"]
-        cmd.extend(args)
-        p = Popen(  # pylint: disable=consider-using-with
-            cmd, stdin=PIPE, stdout=PIPE, stderr=PIPE, **popen_kwargs
-        )
     (stdout, stderr) = p.communicate(source.encode())
     if stderr:
         log.error("Error while running flake8 '%s'", stderr.decode())
