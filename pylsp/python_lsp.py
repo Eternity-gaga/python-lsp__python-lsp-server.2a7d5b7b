@@ -92,11 +92,15 @@ def start_tcp_lang_server(bind_addr, port, check_parent_process, handler_class):
 
 
 def start_io_lang_server(rfile, wfile, check_parent_process, handler_class):
+    """Start a language server using standard IO streams."""
     if not issubclass(handler_class, PythonLSPServer):
         raise ValueError("Handler class must be an instance of PythonLSPServer")
-    log.info("Starting %s IO language server", handler_class.__name__)
-    server = handler_class(rfile, wfile, check_parent_process)
-    server.start()
+
+    # Create the handler instance with the given streams
+    handler = handler_class(rfile, wfile, check_parent_process=check_parent_process)
+    
+    # Start processing requests
+    handler.start()
 
 
 def start_ws_lang_server(port, check_parent_process, handler_class):
@@ -394,17 +398,8 @@ class PythonLSPServer(MethodDispatcher):
         return flatten(self._hook("pylsp_code_lens", doc_uri))
 
     def completions(self, doc_uri, position):
-        workspace = self._match_uri_to_workspace(doc_uri)
-        document = workspace.get_document(doc_uri)
-        ignored_names = None
-        if isinstance(document, Cell):
-            # We need to get the ignored names from the whole notebook document
-            notebook_document = workspace.get_maybe_document(document.notebook_uri)
-            ignored_names = notebook_document.jedi_names(doc_uri)
-        completions = self._hook(
-            "pylsp_completions", doc_uri, position=position, ignored_names=ignored_names
-        )
-        return {"isIncomplete": False, "items": flatten(completions)}
+        """Returns completion items for the given position in the document."""
+        return flatten(self._hook("pylsp_completions", doc_uri, position=position))
 
     def completion_item_resolve(self, completion_item):
         doc_uri = completion_item.get("data", {}).get("doc_uri", None)
@@ -443,7 +438,6 @@ class PythonLSPServer(MethodDispatcher):
     def lint(self, doc_uri, is_saved):
         # Since we're debounced, the document may no longer be open
         workspace = self._match_uri_to_workspace(doc_uri)
-        document_object = workspace.documents.get(doc_uri, None)
         if isinstance(document_object, Document):
             self._lint_text_document(doc_uri, workspace, is_saved=is_saved)
         elif isinstance(document_object, Notebook):
