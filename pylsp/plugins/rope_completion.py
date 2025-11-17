@@ -34,28 +34,16 @@ def pylsp_completions(config, workspace, document, position):
 
     settings = config.plugin_settings("rope_completion", document_path=document.path)
     resolve_eagerly = settings.get("eager", False)
-
-    # Rope is a bit rubbish at completing module imports, so we'll return None
-    word = document.word_at_position(
-        {
-            # The -1 should really be trying to look at the previous word, but that might be quite expensive
-            # So we only skip import completions when the cursor is one space after `import`
-            "line": position["line"],
-            "character": max(position["character"] - 1, 0),
-        }
-    )
     if word == "import":
         return None
 
     offset = document.offset_at_position(position)
     rope_config = config.settings(document_path=document.path).get("rope", {})
     rope_project = workspace._rope_project_builder(rope_config)
-    document_rope = document._rope_resource(rope_config)
 
     completion_capabilities = config.capabilities.get("textDocument", {}).get(
         "completion", {}
     )
-    item_capabilities = completion_capabilities.get("completionItem", {})
     supported_markup_kinds = item_capabilities.get("documentationFormat", ["markdown"])
     preferred_markup_kind = _utils.choose_markup_kind(supported_markup_kinds)
 
@@ -68,7 +56,6 @@ def pylsp_completions(config, workspace, document, position):
         return []
 
     definitions = sorted_proposals(definitions)
-    new_definitions = []
     for d in definitions:
         item = {
             "label": d.name,
@@ -86,8 +73,6 @@ def pylsp_completions(config, workspace, document, position):
         completion["label"]: (completion, data)
         for completion, data in zip(new_definitions, definitions)
     }
-
-    definitions = new_definitions
 
     return definitions or None
 
