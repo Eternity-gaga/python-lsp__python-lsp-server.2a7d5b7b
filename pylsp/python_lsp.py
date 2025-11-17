@@ -66,7 +66,7 @@ def start_tcp_lang_server(bind_addr, port, check_parent_process, handler_class):
 
     # Construct a custom wrapper class around the user's handler_class
     wrapper_class = type(
-        handler_class.__name__ + "Handler",
+        "Handler" + handler_class.__name__,
         (_StreamHandlerWrapper,),
         {
             "DELEGATE_CLASS": partial(
