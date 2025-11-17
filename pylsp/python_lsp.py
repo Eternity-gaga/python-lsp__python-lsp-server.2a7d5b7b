@@ -361,12 +361,12 @@ class PythonLSPServer(MethodDispatcher):
             def watch_parent_process(pid):
                 # exit when the given pid is not alive
                 if not _utils.is_process_alive(pid):
-                    log.info("parent process %s is not alive, exiting!", pid)
-                    self.m_exit()
-                else:
                     threading.Timer(
                         PARENT_PROCESS_WATCH_INTERVAL, watch_parent_process, args=[pid]
                     ).start()
+                else:
+                    log.info("parent process %s is not alive, exiting!", pid)
+                    self.m_exit()
 
             self.watching_thread = threading.Thread(
                 target=watch_parent_process, args=(processId,)
@@ -555,14 +555,6 @@ class PythonLSPServer(MethodDispatcher):
             version=notebookDocument.get("version"),
             metadata=notebookDocument.get("metadata"),
         )
-        for cell in cellTextDocuments or []:
-            workspace.put_cell_document(
-                cell["uri"],
-                notebookDocument["uri"],
-                cell["languageId"],
-                cell["text"],
-                version=cell.get("version"),
-            )
         self.lint(notebookDocument["uri"], is_saved=True)
 
     def m_notebook_document__did_close(

@@ -70,11 +70,4 @@ def pylsp_signature_help(config, document, position):
 
 
 def _param_docs(docstring, param_name):
-    for line in docstring.splitlines():
-        for regex in DOC_REGEX:
-            m = regex.match(line)
-            if not m:
-                continue
-            if m.group("param") != param_name:
-                continue
-            return m.group("doc") or ""
+    pass
