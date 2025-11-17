@@ -164,13 +164,6 @@ class Workspace:
     def update_notebook_metadata(self, doc_uri, metadata):
         self._docs[doc_uri].metadata = metadata
 
-    def put_cell_document(
-        self, doc_uri, notebook_uri, language_id, source, version=None
-    ):
-        self._docs[doc_uri] = self._create_cell_document(
-            doc_uri, notebook_uri, language_id, source, version
-        )
-
     def rm_document(self, doc_uri):
         self._docs.pop(doc_uri)
 
@@ -189,12 +182,6 @@ class Workspace:
 
     def apply_edit(self, edit):
         return self._endpoint.request(self.M_APPLY_EDIT, {"edit": edit})
-
-    def publish_diagnostics(self, doc_uri, diagnostics):
-        self._endpoint.notify(
-            self.M_PUBLISH_DIAGNOSTICS,
-            params={"uri": doc_uri, "diagnostics": diagnostics},
-        )
 
     @contextmanager
     def report_progress(
@@ -294,18 +281,15 @@ class Workspace:
         )
         return token
 
-    def _progress_report(
-        self,
-        token: str,
-        message: Optional[str] = None,
-        percentage: Optional[int] = None,
-    ) -> None:
+    def _progress_report(self, token: str, message: Optional[str]=None,
+        percentage: Optional[int]=None) ->None:
+        """Send a progress report notification to the client."""
         value = {
             "kind": "report",
         }
-        if message:
+        if message is not None:
             value["message"] = message
-        if percentage:
+        if percentage is not None:
             value["percentage"] = percentage
 
         self._endpoint.notify(
@@ -551,7 +535,7 @@ class Document:
             if environment_path
             else None
         )
-        sys_path = self.sys_path(environment_path, env_vars=env_vars) + extra_paths
+        sys_path = extra_paths + self.sys_path(environment_path, env_vars=env_vars)
         project_path = self._workspace.root_path
 
         # Extend sys_path with document's path if requested
