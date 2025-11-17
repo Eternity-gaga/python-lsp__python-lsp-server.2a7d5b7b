@@ -206,17 +206,23 @@ def use_snippets(document, position):
 
 
 def _resolve_completion(completion, d, markup_kind: str):
-    # pylint: disable=broad-except
-    completion["detail"] = _detail(d)
-    try:
-        docs = _utils.format_docstring(
-            d.docstring(raw=True),
-            signatures=[signature.to_string() for signature in d.get_signatures()],
-            markup_kind=markup_kind,
-        )
-    except Exception:
-        docs = ""
-    completion["documentation"] = docs
+    """Resolve additional completion information."""
+    # Get the detail (module path) information
+    detail = _detail(d)
+    if detail:
+        completion["detail"] = detail
+
+    # Get and format the documentation
+    doc = d.docstring()
+    if doc:
+        if markup_kind == "markdown":
+            completion["documentation"] = {
+                "kind": markup_kind,
+                "value": _utils.format_docstring(doc),
+            }
+        else:
+            completion["documentation"] = _utils.format_docstring(doc)
+
     return completion
 
 
