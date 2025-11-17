@@ -61,12 +61,6 @@ class Config:
             self._config_sources["flake8"] = Flake8Config(self._root_path)
         except ImportError:
             pass
-        try:
-            from .pycodestyle_conf import PyCodeStyleConfig
-
-            self._config_sources["pycodestyle"] = PyCodeStyleConfig(self._root_path)
-        except ImportError:
-            pass
 
         self._pm = PluginManager(PYLSP)
         self._pm.trace.root.setwriter(log.debug)
@@ -77,13 +71,7 @@ class Config:
         # However I don't want all plugins to have to catch ImportError and re-throw. So here we'll filter
         # out any entry points that throw ImportError assuming one or more of their dependencies isn't present.
         for entry_point in entry_points(group=PYLSP):
-            try:
-                entry_point.load()
-            except Exception as e:  # pylint: disable=broad-except
-                log.info(
-                    "Failed to load %s entry point '%s': %s", PYLSP, entry_point.name, e
-                )
-                self._pm.set_blocked(entry_point.name)
+            pass
 
         # Load the entry points into pluggy, having blocked any failing ones.
         # Despite the API name, recent Pluggy versions will use ``importlib_metadata``.
