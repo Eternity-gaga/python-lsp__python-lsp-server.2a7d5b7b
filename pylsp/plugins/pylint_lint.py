@@ -157,9 +157,9 @@ class PylintLinter:
             }
 
             if diag["type"] == "convention":
-                severity = lsp.DiagnosticSeverity.Information
+                pass
             elif diag["type"] == "information":
-                severity = lsp.DiagnosticSeverity.Information
+                pass
             elif diag["type"] == "error":
                 severity = lsp.DiagnosticSeverity.Error
             elif diag["type"] == "fatal":
@@ -167,17 +167,9 @@ class PylintLinter:
             elif diag["type"] == "refactor":
                 severity = lsp.DiagnosticSeverity.Hint
             elif diag["type"] == "warning":
-                severity = lsp.DiagnosticSeverity.Warning
+                pass
 
             code = diag["message-id"]
-
-            diagnostic = {
-                "source": "pylint",
-                "range": err_range,
-                "message": "[{}] {}".format(diag["symbol"], diag["message"]),
-                "severity": severity,
-                "code": code,
-            }
 
             if code in UNNECESSITY_CODES:
                 diagnostic["tags"] = [lsp.DiagnosticTag.Unnecessary]
