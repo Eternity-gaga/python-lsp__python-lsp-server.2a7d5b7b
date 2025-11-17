@@ -121,6 +121,7 @@ def pylsp_rename(config, workspace, document, position, new_name):
 
 @hookspec
 def pylsp_settings(config):
+    """TODO: Implement this function"""
     pass
 
 
