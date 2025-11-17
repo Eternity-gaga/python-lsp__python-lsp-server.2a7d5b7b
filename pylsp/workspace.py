@@ -115,9 +115,8 @@ class Workspace:
         return self._root_uri
 
     def is_local(self):
-        return (self._root_uri_scheme in ["", "file"]) and os.path.exists(
-            self._root_path
-        )
+        """Return whether the workspace is local or not."""
+        return self._root_uri_scheme == 'file'
 
     def get_document(self, doc_uri):
         """Return a managed document if-present, else create one pointing at disk.
