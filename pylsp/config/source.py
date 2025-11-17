@@ -69,7 +69,10 @@ class ConfigSource:
 
     @classmethod
     def _parse_list_opt(cls, string):
-        return [s.strip() for s in string.split(",") if s.strip()]
+        """Parse a string into a list by splitting on commas and stripping whitespace."""
+        if not string.strip():
+            return []
+        return [item.strip() for item in string.split(",") if item.strip()]
 
     @classmethod
     def _set_opt(cls, config_dict, path, value):
