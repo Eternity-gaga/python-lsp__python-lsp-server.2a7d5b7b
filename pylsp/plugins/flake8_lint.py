@@ -144,19 +144,23 @@ def build_args(options):
     Args:
         options: dictionary of argument names and their values.
     """
-    args = ["-"]  # use stdin
-    for arg_name, arg_val in options.items():
-        if arg_val is None:
+    args = []
+    for option, value in options.items():
+        if value is None:
             continue
-        arg = None
-        if isinstance(arg_val, list):
-            arg = "--{}={}".format(arg_name, ",".join(arg_val))
-        elif isinstance(arg_val, bool):
-            if arg_val:
-                arg = "--{}".format(arg_name)
+            
+        # Convert camelCase to hyphen-separated
+        arg_name = re.sub('([a-z0-9])([A-Z])', r'\1-\2', option).lower()
+        
+        if isinstance(value, bool):
+            if value:
+                args.append(f"--{arg_name}")
+        elif isinstance(value, (list, tuple)):
+            args.append(f"--{arg_name}={','.join(map(str, value))}")
         else:
-            arg = "--{}={}".format(arg_name, arg_val)
-        args.append(arg)
+            args.append(f"--{arg_name}={value}")
+    
+    args.append("-")  # Read from stdin
     return args
 
 
