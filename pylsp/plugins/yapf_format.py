@@ -186,9 +186,6 @@ def _format(document, lines=None, options=None):
         style_config=style_config,
     )
 
-    if not changed:
-        return []
-
     patch_generator = whatthepatch.parse_patch(diff_txt)
     diff = next(patch_generator)
     patch_generator.close()
