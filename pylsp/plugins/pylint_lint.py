@@ -238,9 +238,10 @@ def build_args_stdio(settings):
     :return: arguments to path to pylint
     :rtype: list
     """
-    pylint_args = settings.get("args")
-    if pylint_args is None:
-        return []
+    pylint_args = settings.get("args", [])
+    # Ensure we're using text output format for stdout parsing
+    if "-f" not in pylint_args and "--output-format" not in pylint_args:
+        pylint_args.extend(["-f", "text"])
     return pylint_args
 
 
