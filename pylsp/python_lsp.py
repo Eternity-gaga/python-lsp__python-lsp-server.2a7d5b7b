@@ -692,18 +692,14 @@ class PythonLSPServer(MethodDispatcher):
 
     def _cell_document__definition(self, cellDocument, position=None, **_kwargs):
         workspace = self._match_uri_to_workspace(cellDocument.notebook_uri)
-        notebookDocument = workspace.get_maybe_document(cellDocument.notebook_uri)
         if notebookDocument is None:
             raise ValueError("Invalid notebook document")
 
         cell_data = notebookDocument.cell_data()
-
-        # Concatenate all cells to be a single temporary document
-        total_source = "\n".join(data["source"] for data in cell_data.values())
         with workspace.temp_document(total_source) as temp_uri:
             # update position to be the position in the temp document
             if position is not None:
-                position["line"] += cell_data[cellDocument.uri]["line_start"]
+                pass
 
             definitions = self.definitions(temp_uri, position)
 
@@ -717,7 +713,6 @@ class PythonLSPServer(MethodDispatcher):
                             <= definition["range"]["start"]["line"]
                             <= data["line_end"]
                         ):
-                            definition["uri"] = cell_uri
                             definition["range"]["start"]["line"] -= data["line_start"]
                             definition["range"]["end"]["line"] -= data["line_start"]
                             break
