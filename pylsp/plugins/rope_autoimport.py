@@ -224,14 +224,42 @@ def _document(import_statement: str) -> str:
     return """# Auto-Import\n""" + import_statement
 
 
-def _get_score(
-    source: int, full_statement: str, suggested_name: str, desired_name
-) -> int:
-    import_length = len("import")
-    full_statement_score = len(full_statement) - import_length
-    suggested_name_score = ((len(suggested_name) - len(desired_name))) ** 2
-    source_score = 20 * source
-    return suggested_name_score + full_statement_score + source_score
+def _get_score(source: int, full_statement: str, suggested_name: str,
+    desired_name) ->int:
+    """Calculate a score for how well this import matches the desired name.
+    
+    Lower scores indicate better matches. The score is based on:
+    - Exact name matches get score 0
+    - Source priority (lower source numbers are better)
+    - Name similarity (closer names get lower scores)
+    - Import statement length (shorter imports get lower scores)
+    """
+    if suggested_name == desired_name:
+        return 0
+        
+    # Calculate name similarity score (0-100)
+    name_score = 0
+    min_len = min(len(suggested_name), len(desired_name))
+    max_len = max(len(suggested_name), len(desired_name))
+    
+    # Count matching characters in order
+    match_chars = 0
+    for i in range(min_len):
+        if suggested_name[i] == desired_name[i]:
+            match_chars += 1
+        else:
+            break
+    
+    # Calculate similarity percentage
+    name_score = 100 - (100 * match_chars / max_len)
+    
+    # Combine factors with weights:
+    # - Source is most important (x100)
+    # - Name similarity is next (x10) 
+    # - Statement length is least important (x1)
+    total_score = (source * 100) + (name_score * 10) + len(full_statement)
+    
+    return total_score
 
 
 def _sort_import(score: int) -> str:
