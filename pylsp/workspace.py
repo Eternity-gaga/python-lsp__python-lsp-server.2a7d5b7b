@@ -282,8 +282,6 @@ class Workspace:
         }
         if message is not None:
             value["message"] = message
-        if percentage is not None:
-            value["percentage"] = percentage
 
         self._endpoint.notify(
             self.M_PROGRESS,
