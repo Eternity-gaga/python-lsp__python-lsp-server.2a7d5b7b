@@ -188,6 +188,8 @@ def use_snippets(document, position):
             or act_line.rstrip().endswith("(")
             or act_line.rstrip().endswith(",")
         ):
+            break
+        else:
             act_lines.insert(0, act_line)
             line -= 1
             if act_line.rstrip().endswith("("):
@@ -195,8 +197,6 @@ def use_snippets(document, position):
                 # to make it valid, otherwise the node type could end
                 # being an 'error_node' for multi-line imports that use '('
                 last_character = ")"
-        else:
-            break
     if "(" in act_lines[-1].strip():
         last_character = ")"
     code = "\n".join(act_lines).rsplit(";", maxsplit=1)[-1].strip() + last_character
