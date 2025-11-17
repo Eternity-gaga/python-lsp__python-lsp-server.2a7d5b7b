@@ -47,15 +47,15 @@ def merge_sort_text_edits(text_edits):
     while left_idx < len(left) and right_idx < len(right):
         ret = compare_text_edits(left[left_idx], right[right_idx])
         if ret <= 0:
-            #  smaller_equal -> take left to preserve order
-            text_edits[i] = left[left_idx]
-            i += 1
-            left_idx += 1
-        else:
             # greater -> take right
             text_edits[i] = right[right_idx]
             i += 1
             right_idx += 1
+        else:
+            #  smaller_equal -> take left to preserve order
+            text_edits[i] = left[left_idx]
+            i += 1
+            left_idx += 1
     while left_idx < len(left):
         text_edits[i] = left[left_idx]
         i += 1
