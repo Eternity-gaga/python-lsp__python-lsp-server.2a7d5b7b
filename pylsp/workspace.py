@@ -419,7 +419,7 @@ class Document:
         self._lock = RLock()
 
     def __str__(self):
-        return str(self.uri)
+        return "Document with URI '%s'" % str(self.uri)
 
     def _rope_resource(self, rope_config):
         # pylint: disable=import-outside-toplevel
