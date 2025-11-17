@@ -86,19 +86,6 @@ class Workspace:
     def _rope_project_builder(self, rope_config):
         # pylint: disable=import-outside-toplevel
         from rope.base.project import Project
-
-        # TODO: we could keep track of dirty files and validate only those
-        if self.__rope is None or self.__rope_config != rope_config:
-            rope_folder = rope_config.get("ropeFolder")
-            if rope_folder:
-                self.__rope = Project(self._root_path, ropefolder=rope_folder)
-            else:
-                self.__rope = Project(self._root_path)
-            self.__rope.prefs.set(
-                "extension_modules", rope_config.get("extensionModules", [])
-            )
-            self.__rope.prefs.set("ignore_syntax_errors", True)
-            self.__rope.prefs.set("ignore_bad_imports", True)
         self.__rope.validate()
         return self.__rope
 
@@ -149,11 +136,6 @@ class Workspace:
         if path is None:
             path = self.root_path
         uri = uris.from_fs_path(os.path.join(path, str(uuid.uuid4())))
-        try:
-            self.put_document(uri, source)
-            yield uri
-        finally:
-            self.rm_document(uri)
 
     def add_notebook_cells(self, doc_uri, cells, start):
         self._docs[doc_uri].add_cells(cells, start)
@@ -163,13 +145,6 @@ class Workspace:
 
     def update_notebook_metadata(self, doc_uri, metadata):
         self._docs[doc_uri].metadata = metadata
-
-    def put_cell_document(
-        self, doc_uri, notebook_uri, language_id, source, version=None
-    ):
-        self._docs[doc_uri] = self._create_cell_document(
-            doc_uri, notebook_uri, language_id, source, version
-        )
 
     def rm_document(self, doc_uri):
         self._docs.pop(doc_uri)
@@ -189,12 +164,6 @@ class Workspace:
 
     def apply_edit(self, edit):
         return self._endpoint.request(self.M_APPLY_EDIT, {"edit": edit})
-
-    def publish_diagnostics(self, doc_uri, diagnostics):
-        self._endpoint.notify(
-            self.M_PUBLISH_DIAGNOSTICS,
-            params={"uri": doc_uri, "diagnostics": diagnostics},
-        )
 
     @contextmanager
     def report_progress(
@@ -228,9 +197,8 @@ class Workspace:
                 title, message, percentage, skip_token_initialization
             )
 
-            def progress_message(
-                message: str, percentage: Optional[int] = None
-            ) -> None:
+            def progress_message(message: str, percentage: Optional[int]=None) ->None:
+                """TODO: Implement this function"""
                 self._progress_report(token, message, percentage)
 
             try:
@@ -306,7 +274,7 @@ class Workspace:
         if message:
             value["message"] = message
         if percentage:
-            value["percentage"] = percentage
+            pass
 
         self._endpoint.notify(
             self.M_PROGRESS,
@@ -438,8 +406,7 @@ class Document:
     @lock
     def source(self):
         if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
+            pass
         return self._source
 
     def update_config(self, settings):
@@ -617,8 +584,19 @@ class Notebook:
     def add_cells(self, new_cells: List, start: int) -> None:
         self.cells[start:start] = new_cells
 
-    def remove_cells(self, start: int, delete_count: int) -> None:
-        del self.cells[start : start + delete_count]
+    def remove_cells(self, start: int, delete_count: int) ->None:
+        """Remove cells from the notebook.
+    
+        Parameters
+        ----------
+        start : int
+            The index at which to start removing cells.
+        delete_count : int
+            The number of cells to remove.
+        """
+        if delete_count <= 0:
+            return
+        del self.cells[start:start + delete_count]
 
     def cell_data(self):
         """Extract current cell data.
@@ -641,13 +619,8 @@ class Notebook:
         return cell_data
 
     @lock
-    def jedi_names(
-        self,
-        up_to_cell_uri: Optional[str] = None,
-        all_scopes=False,
-        definitions=True,
-        references=False,
-    ):
+    def jedi_names(self, up_to_cell_uri: Optional[str]=None, all_scopes=False,
+        definitions=True, references=False):
         """
         Get the names in the notebook up to a certain cell.
 
@@ -656,14 +629,21 @@ class Notebook:
         up_to_cell_uri: str, optional
             The cell uri to stop at. If None, all cells are considered.
         """
-        names = set()
+        names = []
         for cell in self.cells:
             cell_uri = cell["document"]
-            cell_document = self.workspace.get_cell_document(cell_uri)
-            names.update(cell_document.jedi_names(all_scopes, definitions, references))
-            if cell_uri == up_to_cell_uri:
+            cell_doc = self.workspace.get_cell_document(cell_uri)
+            if cell_doc:
+                names.extend(
+                    cell_doc.jedi_names(
+                        all_scopes=all_scopes,
+                        definitions=definitions,
+                        references=references
+                    )
+                )
+            if up_to_cell_uri and cell_uri == up_to_cell_uri:
                 break
-        return set(name.name for name in names)
+        return names
 
 
 class Cell(Document):
