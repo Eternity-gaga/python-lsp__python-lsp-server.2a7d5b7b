@@ -371,7 +371,6 @@ class PythonLSPServer(MethodDispatcher):
             self.watching_thread = threading.Thread(
                 target=watch_parent_process, args=(processId,)
             )
-            self.watching_thread.daemon = True
             self.watching_thread.start()
         # Get our capabilities
         return {
@@ -547,7 +546,6 @@ class PythonLSPServer(MethodDispatcher):
     def m_notebook_document__did_open(
         self, notebookDocument=None, cellTextDocuments=None, **_kwargs
     ):
-        workspace = self._match_uri_to_workspace(notebookDocument["uri"])
         workspace.put_notebook_document(
             notebookDocument["uri"],
             notebookDocument["notebookType"],
@@ -555,6 +553,8 @@ class PythonLSPServer(MethodDispatcher):
             version=notebookDocument.get("version"),
             metadata=notebookDocument.get("metadata"),
         )
+        workspace = self._match_uri_to_workspace(notebookDocument["uri"])
+        self.lint(notebookDocument["uri"], is_saved=True)
         for cell in cellTextDocuments or []:
             workspace.put_cell_document(
                 cell["uri"],
@@ -563,7 +563,6 @@ class PythonLSPServer(MethodDispatcher):
                 cell["text"],
                 version=cell.get("version"),
             )
-        self.lint(notebookDocument["uri"], is_saved=True)
 
     def m_notebook_document__did_close(
         self, notebookDocument=None, cellTextDocuments=None, **_kwargs
@@ -606,16 +605,6 @@ class PythonLSPServer(MethodDispatcher):
                 start = notebook_cell_array_change["start"]
                 cell_delete_count = notebook_cell_array_change["deleteCount"]
                 if cell_delete_count == 0:
-                    # Case 2
-                    # Cell documents
-                    for cell_document in structure["didOpen"]:
-                        workspace.put_cell_document(
-                            cell_document["uri"],
-                            notebookDocument["uri"],
-                            cell_document["languageId"],
-                            cell_document["text"],
-                            cell_document.get("version"),
-                        )
                     # Cell metadata which is added to Notebook
                     workspace.add_notebook_cells(
                         notebookDocument["uri"],
@@ -623,11 +612,6 @@ class PythonLSPServer(MethodDispatcher):
                         start,
                     )
                 else:
-                    # Case 3
-                    # Cell documents
-                    for cell_document in structure["didClose"]:
-                        workspace.rm_document(cell_document["uri"])
-                        workspace.publish_diagnostics(cell_document["uri"], [])
                     # Cell metadata which is removed from Notebook
                     workspace.remove_notebook_cells(
                         notebookDocument["uri"], start, cell_delete_count
@@ -691,38 +675,22 @@ class PythonLSPServer(MethodDispatcher):
         return self.completions(textDocument["uri"], position)
 
     def _cell_document__definition(self, cellDocument, position=None, **_kwargs):
-        workspace = self._match_uri_to_workspace(cellDocument.notebook_uri)
-        notebookDocument = workspace.get_maybe_document(cellDocument.notebook_uri)
-        if notebookDocument is None:
-            raise ValueError("Invalid notebook document")
-
-        cell_data = notebookDocument.cell_data()
-
-        # Concatenate all cells to be a single temporary document
-        total_source = "\n".join(data["source"] for data in cell_data.values())
-        with workspace.temp_document(total_source) as temp_uri:
-            # update position to be the position in the temp document
-            if position is not None:
-                position["line"] += cell_data[cellDocument.uri]["line_start"]
-
-            definitions = self.definitions(temp_uri, position)
-
-            # Translate temp_uri locations to cell document locations
-            for definition in definitions:
-                if definition["uri"] == temp_uri:
-                    # Find the cell the start line is in and adjust the uri and line numbers
-                    for cell_uri, data in cell_data.items():
-                        if (
-                            data["line_start"]
-                            <= definition["range"]["start"]["line"]
-                            <= data["line_end"]
-                        ):
-                            definition["uri"] = cell_uri
-                            definition["range"]["start"]["line"] -= data["line_start"]
-                            definition["range"]["end"]["line"] -= data["line_start"]
-                            break
-
-            return definitions
+        """Find definitions for symbols in a notebook cell document.
+    
+        Args:
+            cellDocument: The cell document to find definitions in
+            position: The position within the cell document
+            **_kwargs: Additional keyword arguments
+        
+        Returns:
+            List of definition locations or None if no definitions found
+        """
+        # Get the notebook document that contains this cell
+        notebook_uri = cellDocument.notebook_uri
+        workspace = self._match_uri_to_workspace(notebook_uri)
+    
+        # Use the regular definitions hook but with the cell's URI
+        return flatten(self._hook("pylsp_definitions", cellDocument.uri, position=position))
 
     def m_text_document__definition(self, textDocument=None, position=None, **_kwargs):
         # textDocument here is just a dict with a uri
@@ -732,9 +700,18 @@ class PythonLSPServer(MethodDispatcher):
             return self._cell_document__definition(document, position, **_kwargs)
         return self.definitions(textDocument["uri"], position)
 
-    def m_text_document__document_highlight(
-        self, textDocument=None, position=None, **_kwargs
-    ):
+    def m_text_document__document_highlight(self, textDocument=None, position=
+        None, **_kwargs):
+        """Return document highlights for the symbol at the given position.
+    
+        Args:
+            textDocument: The text document containing the symbol
+            position: The position of the symbol to highlight
+            _kwargs: Additional keyword arguments
+        
+        Returns:
+            List of document highlights or None if no highlights found
+        """
         return self.highlight(textDocument["uri"], position)
 
     def m_text_document__hover(self, textDocument=None, position=None, **_kwargs):
