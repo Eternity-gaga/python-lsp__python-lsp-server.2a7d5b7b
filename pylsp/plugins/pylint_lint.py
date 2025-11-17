@@ -78,14 +78,6 @@ class PylintLinter:
                     'severity': lsp.DiagnosticSeverity.*,
                 }
         """
-        if not is_saved:
-            # Pylint can only be run on files that have been saved to disk.
-            # Rather than return nothing, return the previous list of
-            # diagnostics. If we return an empty list, any diagnostics we'd
-            # previously shown will be cleared until the next save. Instead,
-            # continue showing (possibly stale) diagnostics until the next
-            # save.
-            return cls.last_diags[document.path]
 
         cmd = [
             sys.executable,
@@ -164,10 +156,6 @@ class PylintLinter:
                 severity = lsp.DiagnosticSeverity.Error
             elif diag["type"] == "fatal":
                 severity = lsp.DiagnosticSeverity.Error
-            elif diag["type"] == "refactor":
-                severity = lsp.DiagnosticSeverity.Hint
-            elif diag["type"] == "warning":
-                severity = lsp.DiagnosticSeverity.Warning
 
             code = diag["message-id"]
 
@@ -181,8 +169,6 @@ class PylintLinter:
 
             if code in UNNECESSITY_CODES:
                 diagnostic["tags"] = [lsp.DiagnosticTag.Unnecessary]
-            if code in DEPRECATION_CODES:
-                diagnostic["tags"] = [lsp.DiagnosticTag.Deprecated]
 
             diagnostics.append(diagnostic)
         cls.last_diags[document.path] = diagnostics
