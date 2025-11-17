@@ -738,6 +738,31 @@ class PythonLSPServer(MethodDispatcher):
         return self.highlight(textDocument["uri"], position)
 
     def m_text_document__hover(self, textDocument=None, position=None, **_kwargs):
+        """Handle hover requests for text documents and notebook cells."""
+        workspace = self._match_uri_to_workspace(textDocument["uri"])
+        document = workspace.get_document(textDocument["uri"])
+    
+        if isinstance(document, Cell):
+            # Handle notebook cell hover
+            notebook_document = workspace.get_maybe_document(document.notebook_uri)
+            if notebook_document is None:
+                return {"contents": ""}
+            
+            cell_data = notebook_document.cell_data()
+            if document.uri not in cell_data:
+                return {"contents": ""}
+            
+            # Create a temporary document with all cell contents
+            total_source = "\n".join(data["source"] for data in cell_data.values())
+            with workspace.temp_document(total_source) as temp_uri:
+                # Adjust position to account for cell position in notebook
+                adjusted_position = {
+                    "line": position["line"] + cell_data[document.uri]["line_start"],
+                    "character": position["character"]
+                }
+                hover_info = self.hover(temp_uri, adjusted_position)
+                return hover_info
+            
         return self.hover(textDocument["uri"], position)
 
     def m_text_document__document_symbol(self, textDocument=None, **_kwargs):
