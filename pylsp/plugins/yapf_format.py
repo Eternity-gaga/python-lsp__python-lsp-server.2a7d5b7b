@@ -71,11 +71,6 @@ def get_style_config(document_path, options=None):
         # TODO is it guaranteed to be a boolean, or can it be a string?
         use_tabs = not options.get("insertSpaces")
 
-        if use_tabs:
-            # Indent width doesn't make sense when using tabs
-            # the specifications state: "Size of a tab in spaces"
-            indent_width = 1
-
     style_config["USE_TABS"] = use_tabs
     style_config["INDENT_WIDTH"] = indent_width
     style_config["CONTINUATION_INDENT_WIDTH"] = indent_width
