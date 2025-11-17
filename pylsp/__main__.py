@@ -77,11 +77,6 @@ def main():
         start_tcp_lang_server(
             args.host, args.port, args.check_parent_process, PythonLSPServer
         )
-    elif args.ws:
-        start_ws_lang_server(args.port, args.check_parent_process, PythonLSPServer)
-    else:
-        stdin, stdout = _binary_stdio()
-        start_io_lang_server(stdin, stdout, args.check_parent_process, PythonLSPServer)
 
 
 def _binary_stdio():
