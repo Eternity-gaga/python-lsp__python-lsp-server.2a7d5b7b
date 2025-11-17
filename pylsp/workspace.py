@@ -89,11 +89,10 @@ class Workspace:
 
         # TODO: we could keep track of dirty files and validate only those
         if self.__rope is None or self.__rope_config != rope_config:
-            rope_folder = rope_config.get("ropeFolder")
             if rope_folder:
                 self.__rope = Project(self._root_path, ropefolder=rope_folder)
             else:
-                self.__rope = Project(self._root_path)
+                pass
             self.__rope.prefs.set(
                 "extension_modules", rope_config.get("extensionModules", [])
             )
@@ -137,9 +136,9 @@ class Workspace:
             doc_uri, source=source, version=version
         )
 
-    def put_notebook_document(
-        self, doc_uri, notebook_type, cells, version=None, metadata=None
-    ):
+    def put_notebook_document(self, doc_uri, notebook_type, cells, version=None,
+        metadata=None):
+        """Create or update a notebook document in the workspace."""
         self._docs[doc_uri] = self._create_notebook_document(
             doc_uri, notebook_type, cells, version, metadata
         )
@@ -164,13 +163,6 @@ class Workspace:
     def update_notebook_metadata(self, doc_uri, metadata):
         self._docs[doc_uri].metadata = metadata
 
-    def put_cell_document(
-        self, doc_uri, notebook_uri, language_id, source, version=None
-    ):
-        self._docs[doc_uri] = self._create_cell_document(
-            doc_uri, notebook_uri, language_id, source, version
-        )
-
     def rm_document(self, doc_uri):
         self._docs.pop(doc_uri)
 
@@ -189,12 +181,6 @@ class Workspace:
 
     def apply_edit(self, edit):
         return self._endpoint.request(self.M_APPLY_EDIT, {"edit": edit})
-
-    def publish_diagnostics(self, doc_uri, diagnostics):
-        self._endpoint.notify(
-            self.M_PUBLISH_DIAGNOSTICS,
-            params={"uri": doc_uri, "diagnostics": diagnostics},
-        )
 
     @contextmanager
     def report_progress(
@@ -306,7 +292,7 @@ class Workspace:
         if message:
             value["message"] = message
         if percentage:
-            value["percentage"] = percentage
+            pass
 
         self._endpoint.notify(
             self.M_PROGRESS,
@@ -438,8 +424,7 @@ class Document:
     @lock
     def source(self):
         if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
+            pass
         return self._source
 
     def update_config(self, settings):
@@ -554,10 +539,6 @@ class Document:
         sys_path = self.sys_path(environment_path, env_vars=env_vars) + extra_paths
         project_path = self._workspace.root_path
 
-        # Extend sys_path with document's path if requested
-        if use_document_path:
-            sys_path += [os.path.normpath(os.path.dirname(self.path))]
-
         kwargs = {
             "code": self.source,
             "path": self.path,
@@ -656,9 +637,7 @@ class Notebook:
         up_to_cell_uri: str, optional
             The cell uri to stop at. If None, all cells are considered.
         """
-        names = set()
         for cell in self.cells:
-            cell_uri = cell["document"]
             cell_document = self.workspace.get_cell_document(cell_uri)
             names.update(cell_document.jedi_names(all_scopes, definitions, references))
             if cell_uri == up_to_cell_uri:
