@@ -78,7 +78,6 @@ class ConfigSource:
             return
 
         if "." not in path:
-            config_dict[path] = value
             return
 
         key, rest = path.split(".", 1)
