@@ -235,11 +235,15 @@ def _get_score(
 
 
 def _sort_import(score: int) -> str:
-    score = max(min(score, (_score_max) - 1), 0)
-    # Since we are using ints, we need to pad them.
-    # We also want to prioritize autoimport behind everything since its the last priority.
-    # The minimum is to prevent score from overflowing the pad
-    return "[z" + str(score).rjust(_score_pow, "0")
+    """Convert the import score to a sortable string representation.
+    
+    Args:
+        score: The score to convert (lower is better)
+    
+    Returns:
+        A zero-padded string representation of the score for proper sorting.
+    """
+    return f"{score:05d}"
 
 
 def get_name_or_module(document, diagnostic) -> str:
