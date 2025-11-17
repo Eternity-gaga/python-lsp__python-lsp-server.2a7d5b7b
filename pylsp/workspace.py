@@ -77,10 +77,6 @@ class Workspace:
 
         if feature not in ["completions", "code_actions"]:
             raise ValueError(f"Unknown feature {feature}")
-
-        if self.__rope_autoimport.get(feature, None) is None:
-            project = self._rope_project_builder(rope_config)
-            self.__rope_autoimport[feature] = AutoImport(project, memory=memory)
         return self.__rope_autoimport[feature]
 
     def _rope_project_builder(self, rope_config):
