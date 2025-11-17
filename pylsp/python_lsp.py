@@ -471,21 +471,12 @@ class PythonLSPServer(MethodDispatcher):
 
         # cell_list helps us map the diagnostics back to the correct cell later.
         cell_list: List[Dict[str, Any]] = []
-
-        offset = 0
         total_source = ""
         for cell in notebook_document.cells:
             cell_uri = cell["document"]
             cell_document = workspace.get_cell_document(cell_uri)
 
             num_lines = cell_document.line_count
-
-            data = {
-                "uri": cell_uri,
-                "line_start": offset,
-                "line_end": offset + num_lines - 1,
-                "source": cell_document.source,
-            }
 
             cell_list.append(data)
             if offset == 0:
@@ -512,9 +503,6 @@ class PythonLSPServer(MethodDispatcher):
 
                     if start_line > cell["line_end"] or end_line < cell["line_start"]:
                         continue
-                    diagnostic["range"]["start"]["line"] = (
-                        start_line - cell["line_start"]
-                    )
                     diagnostic["range"]["end"]["line"] = end_line - cell["line_start"]
                     cell_diagnostics.append(diagnostic)
 
