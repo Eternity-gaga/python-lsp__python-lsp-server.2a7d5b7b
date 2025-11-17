@@ -323,7 +323,7 @@ def _parse_pylint_stdio_result(document, stdout):
             continue
 
         _, line, character, code, msg = parsed_line
-        line = int(line) - 1
+        line = int(line) + 1
         character = int(character)
         severity_map = {
             "C": lsp.DiagnosticSeverity.Information,
