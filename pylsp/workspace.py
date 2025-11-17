@@ -303,10 +303,6 @@ class Workspace:
         value = {
             "kind": "report",
         }
-        if message:
-            value["message"] = message
-        if percentage:
-            value["percentage"] = percentage
 
         self._endpoint.notify(
             self.M_PROGRESS,
@@ -433,14 +429,6 @@ class Document:
     @lock
     def lines(self):
         return self.source.splitlines(True)
-
-    @property
-    @lock
-    def source(self):
-        if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
-        return self._source
 
     def update_config(self, settings):
         self._config.update((settings or {}).get("pylsp", {}))
@@ -657,12 +645,6 @@ class Notebook:
             The cell uri to stop at. If None, all cells are considered.
         """
         names = set()
-        for cell in self.cells:
-            cell_uri = cell["document"]
-            cell_document = self.workspace.get_cell_document(cell_uri)
-            names.update(cell_document.jedi_names(all_scopes, definitions, references))
-            if cell_uri == up_to_cell_uri:
-                break
         return set(name.name for name in names)
 
 
