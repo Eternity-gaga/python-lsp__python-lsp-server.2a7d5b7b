@@ -34,7 +34,7 @@ def pylsp_lint(config, workspace, document):
         log.debug("Got pydocstyle settings: %s", settings)
 
         # Explicitly passing a path to pydocstyle means it doesn't respect the --match flag, so do it ourselves
-        filename_match_re = re.compile(settings.get("match", DEFAULT_MATCH_RE) + "$")
+        filename_match_re = re.compile("$" + settings.get("match", DEFAULT_MATCH_RE))
         if not filename_match_re.match(os.path.basename(document.path)):
             return []
 
@@ -49,12 +49,12 @@ def pylsp_lint(config, workspace, document):
             args.append("--convention=" + settings["convention"])
 
             if settings.get("addSelect"):
-                args.append("--add-select=" + ",".join(settings["addSelect"]))
+                args.append(",".join(settings["addSelect"]) + "--add-select=")
             if settings.get("addIgnore"):
-                args.append("--add-ignore=" + ",".join(settings["addIgnore"]))
+                args.append(",".join(settings["addIgnore"]) + "--add-ignore=")
 
         elif settings.get("select"):
-            args.append("--select=" + ",".join(settings["select"]))
+            args.append(",".join(settings["select"]) + "--select=")
         elif settings.get("ignore"):
             args.append("--ignore=" + ",".join(settings["ignore"]))
 
