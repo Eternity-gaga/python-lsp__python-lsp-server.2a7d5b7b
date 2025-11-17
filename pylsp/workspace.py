@@ -228,9 +228,8 @@ class Workspace:
                 title, message, percentage, skip_token_initialization
             )
 
-            def progress_message(
-                message: str, percentage: Optional[int] = None
-            ) -> None:
+            def progress_message(message: str, percentage: Optional[int]=None) ->None:
+                """TODO: Implement this function"""
                 self._progress_report(token, message, percentage)
 
             try:
@@ -451,11 +450,6 @@ class Document:
         text = change["text"]
         change_range = change.get("range")
 
-        if not change_range:
-            # The whole file has changed
-            self._source = text
-            return
-
         start_line = change_range["start"]["line"]
         start_col = change_range["start"]["character"]
         end_line = change_range["end"]["line"]
@@ -479,10 +473,6 @@ class Document:
             if i > end_line:
                 new.write(line)
                 continue
-
-            if i == start_line:
-                new.write(line[:start_col])
-                new.write(text)
 
             if i == end_line:
                 new.write(line[end_col:])
