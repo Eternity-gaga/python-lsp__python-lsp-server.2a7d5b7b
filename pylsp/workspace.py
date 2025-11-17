@@ -124,7 +124,9 @@ class Workspace:
 
         See https://github.com/Microsoft/language-server-protocol/issues/177
         """
-        return self._docs.get(doc_uri) or self._create_document(doc_uri)
+        if doc_uri in self._docs:
+            return self._docs[doc_uri]
+        return self._create_document(doc_uri)
 
     def get_cell_document(self, doc_uri):
         return self._docs.get(doc_uri)
