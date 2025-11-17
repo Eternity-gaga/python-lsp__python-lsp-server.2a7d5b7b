@@ -86,19 +86,6 @@ class Workspace:
     def _rope_project_builder(self, rope_config):
         # pylint: disable=import-outside-toplevel
         from rope.base.project import Project
-
-        # TODO: we could keep track of dirty files and validate only those
-        if self.__rope is None or self.__rope_config != rope_config:
-            rope_folder = rope_config.get("ropeFolder")
-            if rope_folder:
-                self.__rope = Project(self._root_path, ropefolder=rope_folder)
-            else:
-                self.__rope = Project(self._root_path)
-            self.__rope.prefs.set(
-                "extension_modules", rope_config.get("extensionModules", [])
-            )
-            self.__rope.prefs.set("ignore_syntax_errors", True)
-            self.__rope.prefs.set("ignore_bad_imports", True)
         self.__rope.validate()
         return self.__rope
 
@@ -108,6 +95,7 @@ class Workspace:
 
     @property
     def root_path(self):
+        """Return the root path of the workspace."""
         return self._root_path
 
     @property
@@ -149,11 +137,6 @@ class Workspace:
         if path is None:
             path = self.root_path
         uri = uris.from_fs_path(os.path.join(path, str(uuid.uuid4())))
-        try:
-            self.put_document(uri, source)
-            yield uri
-        finally:
-            self.rm_document(uri)
 
     def add_notebook_cells(self, doc_uri, cells, start):
         self._docs[doc_uri].add_cells(cells, start)
@@ -349,10 +332,11 @@ class Workspace:
         ]
 
     def _create_document(self, doc_uri, source=None, version=None):
+        """Create a new document for the given URI, source and version."""
         path = uris.to_fs_path(doc_uri)
         return Document(
             doc_uri,
-            self,
+            self._workspace,
             source=source,
             version=version,
             extra_sys_path=self.source_roots(path),
@@ -448,46 +432,39 @@ class Document:
     @lock
     def apply_change(self, change):
         """Apply a change to the document."""
-        text = change["text"]
-        change_range = change.get("range")
+        text = change.get("text")
+        if text is None:
+            return
 
-        if not change_range:
-            # The whole file has changed
+        # If range is None, it's a full document update
+        if "range" not in change:
             self._source = text
             return
 
-        start_line = change_range["start"]["line"]
-        start_col = change_range["start"]["character"]
-        end_line = change_range["end"]["line"]
-        end_col = change_range["end"]["character"]
+        range = change["range"]
+        start_line = range["start"]["line"]
+        start_col = range["start"]["character"]
+        end_line = range["end"]["line"]
+        end_col = range["end"]["character"]
 
-        # Check for an edit occuring at the very end of the file
-        if start_line == len(self.lines):
-            self._source = self.source + text
-            return
-
-        new = io.StringIO()
-
-        # Iterate over the existing document until we hit the edit range,
-        # at which point we write the new text, then loop until we hit
-        # the end of the range and continue writing.
-        for i, line in enumerate(self.lines):
-            if i < start_line:
-                new.write(line)
-                continue
-
-            if i > end_line:
-                new.write(line)
-                continue
-
-            if i == start_line:
-                new.write(line[:start_col])
-                new.write(text)
-
-            if i == end_line:
-                new.write(line[end_col:])
-
-        self._source = new.getvalue()
+        # Get all lines
+        lines = self.lines
+    
+        # Handle single-line changes
+        if start_line == end_line:
+            line = lines[start_line]
+            new_line = line[:start_col] + text + line[end_col:]
+            lines[start_line] = new_line
+        else:
+            # Handle multi-line changes
+            new_lines = (
+                lines[:start_line] 
+                + [lines[start_line][:start_col] + text + lines[end_line][end_col:]] 
+                + lines[end_line + 1:]
+            )
+            lines = new_lines
+    
+        self._source = "".join(lines)
 
     def offset_at_position(self, position):
         """Return the byte-offset pointed at by the given position."""
@@ -614,7 +591,16 @@ class Notebook:
     def __str__(self):
         return "Notebook with URI '%s'" % str(self.uri)
 
-    def add_cells(self, new_cells: List, start: int) -> None:
+    def add_cells(self, new_cells: List, start: int) ->None:
+        """Insert new cells into the notebook at the specified position.
+    
+        Parameters
+        ----------
+        new_cells : List
+            List of new cells to add
+        start : int
+            Index at which to insert the new cells
+        """
         self.cells[start:start] = new_cells
 
     def remove_cells(self, start: int, delete_count: int) -> None:
