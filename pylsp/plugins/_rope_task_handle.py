@@ -84,8 +84,14 @@ class PylspTaskHandle(BaseTaskHandle):
         self._inform_observers()
         return result
 
-    def stop(self) -> None:
-        pass
+    def stop(self) ->None:
+        """TODO: Implement this function"""
+        self.stopped = True
+        for job_set in self.job_sets:
+            if hasattr(job_set, '_report_iter') and job_set._report_iter is not None:
+                job_set._report_iter.__exit__(None, None, None)
+                job_set._report_iter = None
+        self._inform_observers()
 
     def current_jobset(self) -> Optional[BaseJobSet]:
         pass
