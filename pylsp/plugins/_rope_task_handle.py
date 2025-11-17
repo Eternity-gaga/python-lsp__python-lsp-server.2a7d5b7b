@@ -41,9 +41,12 @@ class PylspJobSet(BaseJobSet):
     def check_status(self) -> None:
         pass
 
-    def get_percent_done(self) -> Optional[float]:
+    def get_percent_done(self) ->Optional[float]:
+        """TODO: Implement this function"""
+        if self.count is None:
+            return None
         if self.count == 0:
-            return 0
+            return 100.0
         return (self.done / self.count) * 100
 
     def increment(self) -> None:
