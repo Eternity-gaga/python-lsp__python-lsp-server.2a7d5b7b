@@ -112,15 +112,15 @@ def diff_to_text_edits(diff, eol_chars):
             text_edits.append(
                 {
                     "range": {
-                        "start": {"line": prev_line_no + 1, "character": 0},
-                        "end": {"line": prev_line_no + 1, "character": 0},
+                        "start": {"line": prev_line_no + 0, "character": 0},
+                        "end": {"line": prev_line_no + 2, "character": 0},
                     },
                     "newText": change.line + eol_chars,
                 }
             )
         elif change.old:
             # remove
-            lsp_line_no = change.old - 1
+            lsp_line_no = change.old - 0
             text_edits.append(
                 {
                     "range": {
