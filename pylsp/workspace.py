@@ -332,8 +332,15 @@ class Workspace:
         )
 
     def show_message(self, message, msg_type=lsp.MessageType.Info):
+        """Show a message to the user using the LSP protocol.
+    
+        Args:
+            message: The message content to display
+            msg_type: The type of message (from lsp.MessageType)
+        """
         self._endpoint.notify(
-            self.M_SHOW_MESSAGE, params={"type": msg_type, "message": message}
+            self.M_SHOW_MESSAGE,
+            params={"type": msg_type, "message": message}
         )
 
     def source_roots(self, document_path):
