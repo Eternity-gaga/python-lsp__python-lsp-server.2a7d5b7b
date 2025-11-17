@@ -542,6 +542,7 @@ class PythonLSPServer(MethodDispatcher):
         return flatten(self._hook("pylsp_folding_range", doc_uri))
 
     def m_completion_item__resolve(self, **completionItem):
+        """Resolve additional information for a completion item."""
         return self.completion_item_resolve(completionItem)
 
     def m_notebook_document__did_open(
