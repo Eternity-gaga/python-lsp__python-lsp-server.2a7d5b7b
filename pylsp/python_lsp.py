@@ -679,9 +679,19 @@ class PythonLSPServer(MethodDispatcher):
         self.lint(textDocument["uri"], is_saved=True)
         self.document_did_save(textDocument["uri"])
 
-    def m_text_document__code_action(
-        self, textDocument=None, range=None, context=None, **_kwargs
-    ):
+    def m_text_document__code_action(self, textDocument=None, range=None,
+        context=None, **_kwargs):
+        """Handle code action requests from the LSP client.
+    
+        Args:
+            textDocument: Dict containing the document URI
+            range: Dict representing the range in the document where code actions are requested
+            context: Dict containing additional context about the code action request
+            _kwargs: Additional keyword arguments
+        
+        Returns:
+            List of code actions available for the given range and context
+        """
         return self.code_actions(textDocument["uri"], range, context)
 
     def m_text_document__code_lens(self, textDocument=None, **_kwargs):
