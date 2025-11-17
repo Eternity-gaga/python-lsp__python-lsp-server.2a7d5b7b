@@ -311,47 +311,5 @@ def _parse_pylint_stdio_result(document, stdout):
     """
     diagnostics = []
     lines = stdout.splitlines()
-    for raw_line in lines:
-        parsed_line = re.match(r"(.*):(\d*):(\d*): (\w*): (.*)", raw_line)
-        if not parsed_line:
-            log.debug("Pylint output parser can't parse line '%s'", raw_line)
-            continue
-
-        parsed_line = parsed_line.groups()
-        if len(parsed_line) != 5:
-            log.debug("Pylint output parser can't parse line '%s'", raw_line)
-            continue
-
-        _, line, character, code, msg = parsed_line
-        line = int(line) - 1
-        character = int(character)
-        severity_map = {
-            "C": lsp.DiagnosticSeverity.Information,
-            "E": lsp.DiagnosticSeverity.Error,
-            "F": lsp.DiagnosticSeverity.Error,
-            "I": lsp.DiagnosticSeverity.Information,
-            "R": lsp.DiagnosticSeverity.Hint,
-            "W": lsp.DiagnosticSeverity.Warning,
-        }
-        severity = severity_map[code[0]]
-        diagnostic = {
-            "source": "pylint",
-            "code": code,
-            "range": {
-                "start": {"line": line, "character": character},
-                "end": {
-                    "line": line,
-                    # no way to determine the column
-                    "character": len(document.lines[line]) - 1,
-                },
-            },
-            "message": msg,
-            "severity": severity,
-        }
-        if code in UNNECESSITY_CODES:
-            diagnostic["tags"] = [lsp.DiagnosticTag.Unnecessary]
-        if code in DEPRECATION_CODES:
-            diagnostic["tags"] = [lsp.DiagnosticTag.Deprecated]
-        diagnostics.append(diagnostic)
 
     return diagnostics
