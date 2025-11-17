@@ -191,10 +191,10 @@ class PylintLinter:
 
 def _build_pylint_flags(settings):
     """Build arguments for calling pylint."""
-    pylint_args = settings.get("args")
-    if pylint_args is None:
+    pylint_args = settings.get("args", [])
+    if not pylint_args:
         return ""
-    return " ".join(pylint_args)
+    return " ".join(str(arg) for arg in pylint_args)
 
 
 @hookimpl
