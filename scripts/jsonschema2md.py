@@ -16,8 +16,6 @@ def describe_array(prop: dict) -> str:
 
 def describe_number(prop: dict) -> str:
     extra = []
-    if "minimum" in prop:
-        extra.append(f">= {prop['minimum']}")
     if "maximum" in prop:
         extra.append(f"<= {prop['maximum']}")
     return ",".join(extra)
