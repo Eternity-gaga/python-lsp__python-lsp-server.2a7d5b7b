@@ -78,8 +78,6 @@ class PyflakesDiagnosticReport:
                 "character": len(self.lines[message.lineno - 1]),
             },
         }
-
-        severity = lsp.DiagnosticSeverity.Warning
         for message_type in PYFLAKES_ERROR_MESSAGES:
             if isinstance(message, message_type):
                 severity = lsp.DiagnosticSeverity.Error
