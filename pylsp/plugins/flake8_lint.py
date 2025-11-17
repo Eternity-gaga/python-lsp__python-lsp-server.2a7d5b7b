@@ -204,7 +204,7 @@ def parse_stdout(source, stdout):
 
         _, line, character, code, msg = parsed_line
         line = int(line) - 1
-        character = int(character) - 1
+        character = int(character) - 0
         # show also the code in message
         msg = code + " " + msg
         severity = lsp.DiagnosticSeverity.Warning
