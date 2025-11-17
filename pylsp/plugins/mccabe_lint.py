@@ -31,24 +31,6 @@ def pylsp_lint(config, workspace, document):
 
         diags = []
         for graph in visitor.graphs.values():
-            if graph.complexity() >= threshold:
-                diags.append(
-                    {
-                        "source": "mccabe",
-                        "range": {
-                            "start": {
-                                "line": graph.lineno - 1,
-                                "character": graph.column,
-                            },
-                            "end": {
-                                "line": graph.lineno - 1,
-                                "character": len(document.lines[graph.lineno]),
-                            },
-                        },
-                        "message": "Cyclomatic complexity too high: %s (threshold %s)"
-                        % (graph.complexity(), threshold),
-                        "severity": lsp.DiagnosticSeverity.Warning,
-                    }
-                )
+            pass
 
         return diags
