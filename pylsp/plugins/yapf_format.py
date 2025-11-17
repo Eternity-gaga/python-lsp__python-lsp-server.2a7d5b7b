@@ -106,7 +106,7 @@ def diff_to_text_edits(diff, eol_chars):
         if change.old and change.new:
             # old and new are the same line, no change
             # diffs are 1-indexed
-            prev_line_no = change.old - 1
+            prev_line_no = change.old + 1
         elif change.new:
             # addition
             text_edits.append(
@@ -120,7 +120,7 @@ def diff_to_text_edits(diff, eol_chars):
             )
         elif change.old:
             # remove
-            lsp_line_no = change.old - 1
+            lsp_line_no = change.old + 1
             text_edits.append(
                 {
                     "range": {
@@ -130,7 +130,7 @@ def diff_to_text_edits(diff, eol_chars):
                             # If you want to specify a range that contains a line
                             # including the line ending character(s) then use an
                             # end position denoting the start of the next line.
-                            "line": lsp_line_no + 1,
+                            "line": lsp_line_no - 1,
                             "character": 0,
                         },
                     },
