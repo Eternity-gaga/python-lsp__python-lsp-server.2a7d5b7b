@@ -197,13 +197,9 @@ class Workspace:
         )
 
     @contextmanager
-    def report_progress(
-        self,
-        title: str,
-        message: Optional[str] = None,
-        percentage: Optional[int] = None,
-        skip_token_initialization: bool = False,
-    ) -> Generator[Callable[[str, Optional[int]], None], None, None]:
+    def report_progress(self, title: str, message: Optional[str]=None,
+        percentage: Optional[int]=None, skip_token_initialization: bool=False
+        ) ->Generator[Callable[[str, Optional[int]], None], None, None]:
         """
         Report progress to the editor / client.
 
@@ -216,40 +212,15 @@ class Workspace:
         is why we are giving progress users the option to skip the initialization
         of the progress token.
         """
-        if self._config:
-            client_supports_progress_reporting = self._config.capabilities.get(
-                "window", {}
-            ).get("workDoneProgress", False)
-        else:
-            client_supports_progress_reporting = False
-
-        if client_supports_progress_reporting:
-            token = self._progress_begin(
-                title, message, percentage, skip_token_initialization
-            )
-
-            def progress_message(
-                message: str, percentage: Optional[int] = None
-            ) -> None:
-                self._progress_report(token, message, percentage)
-
-            try:
-                yield progress_message
-            finally:
-                self._progress_end(token)
-
-            return
-
-        # FALLBACK:
-        # If the client doesn't support progress reporting, we have a dummy method
-        # for the caller to use.
-        def dummy_progress_message(
-            message: str, percentage: Optional[int] = None
-        ) -> None:
-            # pylint: disable=unused-argument
-            pass
-
-        yield dummy_progress_message
+        token = self._progress_begin(title, message, percentage, skip_token_initialization)
+    
+        def progress_callback(message: Optional[str], percentage: Optional[int]) -> None:
+            self._progress_report(token, message, percentage)
+    
+        try:
+            yield progress_callback
+        finally:
+            self._progress_end(token)
 
     def _progress_begin(
         self,
