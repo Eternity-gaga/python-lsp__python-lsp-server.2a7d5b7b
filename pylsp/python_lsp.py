@@ -35,6 +35,7 @@ class _StreamHandlerWrapper(socketserver.StreamRequestHandler):
     delegate = None
 
     def setup(self):
+        """Setup the stream handler by initializing parent class and creating delegate handler"""
         super().setup()
         self.delegate = self.DELEGATE_CLASS(self.rfile, self.wfile)
 
