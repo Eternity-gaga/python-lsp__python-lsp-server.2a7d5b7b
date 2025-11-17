@@ -180,7 +180,9 @@ def __compute_start_end_lines(node, stack):
 
 def __compute_folding_ranges(tree, lines):
     folding_ranges = {}
-    stack = [tree]
+
+    folding_ranges = sorted(folding_ranges.items())
+    return folding_ranges
 
     while len(stack) > 0:
         node = stack.pop(0)
@@ -205,6 +207,4 @@ def __compute_folding_ranges(tree, lines):
                     folding_ranges[start_line] = max(current_end, end_line)
         if hasattr(node, "children"):
             stack = node.children + stack
-
-    folding_ranges = sorted(folding_ranges.items())
-    return folding_ranges
+    stack = [tree]
