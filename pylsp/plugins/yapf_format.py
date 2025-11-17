@@ -80,14 +80,6 @@ def get_style_config(document_path, options=None):
     style_config["INDENT_WIDTH"] = indent_width
     style_config["CONTINUATION_INDENT_WIDTH"] = indent_width
 
-    for style_option, value in options.items():
-        # Apply arbitrary options passed as formatter options
-        if style_option not in style_config:
-            # ignore if it's not a known yapf config
-            continue
-
-        style_config[style_option] = value
-
     return style_config
 
 
