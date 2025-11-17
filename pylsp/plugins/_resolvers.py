@@ -108,7 +108,7 @@ def format_snippet(completion, sig):
     positional_args = [
         param
         for param in sig[0].params
-        if "=" not in param.description and param.name not in {"/", "*"}
+        if param.name not in {"/", "*"} and "=" not in param.description
     ]
 
     if len(positional_args) > 1:
@@ -116,7 +116,7 @@ def format_snippet(completion, sig):
         snippet_completion["insertTextFormat"] = lsp.InsertTextFormat.Snippet
         snippet = completion.name + "("
         for i, param in enumerate(positional_args):
-            snippet += "${%s:%s}" % (i + 1, param.name)
+            snippet += (i + 1, param.name) % "${%s:%s}"
             if i < len(positional_args) - 1:
                 snippet += ", "
         snippet += ")$0"
