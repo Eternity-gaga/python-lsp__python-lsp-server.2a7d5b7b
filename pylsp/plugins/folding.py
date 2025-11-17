@@ -179,32 +179,22 @@ def __compute_start_end_lines(node, stack):
 
 
 def __compute_folding_ranges(tree, lines):
-    folding_ranges = {}
+    """TODO: Implement this function"""
+    folding_ranges = []
     stack = [tree]
-
-    while len(stack) > 0:
+    while stack:
         node = stack.pop(0)
-        if isinstance(node, tree_nodes.Newline):
-            # Skip newline nodes
+        if isinstance(node, SKIP_NODES):
+            if hasattr(node, "children"):
+                stack = node.children + stack
             continue
-        if isinstance(node, tree_nodes.PythonErrorNode):
-            # Fallback to indentation-based (best-effort) folding
-            start_line, _ = node.start_pos
-            start_line -= 1
-            padding = [""] * start_line
-            text = "\n".join(padding + lines[start_line:]) + "\n"
-            identation_ranges = __compute_folding_ranges_identation(text)
-            folding_ranges = __merge_folding_ranges(folding_ranges, identation_ranges)
-            break
-        if not isinstance(node, SKIP_NODES):
-            valid = __check_if_node_is_valid(node)
-            if valid:
-                start_line, end_line, stack = __compute_start_end_lines(node, stack)
-                if end_line > start_line:
-                    current_end = folding_ranges.get(start_line, -1)
-                    folding_ranges[start_line] = max(current_end, end_line)
+        if not __check_if_node_is_valid(node):
+            continue
         if hasattr(node, "children"):
+            start_line, end_line, stack = __compute_start_end_lines(node, stack)
+            folding_ranges.append((start_line, end_line))
             stack = node.children + stack
-
-    folding_ranges = sorted(folding_ranges.items())
-    return folding_ranges
+    syntax_ranges = dict(folding_ranges)
+    identation_ranges = __compute_folding_ranges_identation("\n".join(lines))
+    merged_ranges = __merge_folding_ranges(syntax_ranges, identation_ranges)
+    return sorted(merged_ranges.items())
