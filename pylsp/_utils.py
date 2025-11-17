@@ -94,14 +94,22 @@ def find_parents(root, path, names):
 
 def path_to_dot_name(path):
     """Given a path to a module, derive its dot-separated full name."""
-    directory = os.path.dirname(path)
-    module_name, _ = os.path.splitext(os.path.basename(path))
-    full_name = [module_name]
-    while os.path.exists(os.path.join(directory, "__init__.py")):
-        this_directory = os.path.basename(directory)
-        directory = os.path.dirname(directory)
-        full_name = [this_directory] + full_name
-    return ".".join(full_name)
+    # Remove .py extension
+    if path.endswith('.py'):
+        path = path[:-3]
+    
+    # Handle __init__ case
+    if path.endswith('__init__'):
+        path = path[:-9]
+    
+    # Convert path separators to dots
+    path = path.replace(os.path.sep, '.')
+    
+    # Remove any leading/trailing dots and clean up
+    path = path.strip('.')
+    path = '.'.join(filter(None, path.split('.')))
+    
+    return path
 
 
 def match_uri_to_workspace(uri, workspaces):
