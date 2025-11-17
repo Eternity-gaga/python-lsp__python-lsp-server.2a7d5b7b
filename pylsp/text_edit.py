@@ -36,13 +36,11 @@ def merge_sort_text_edits(text_edits):
 
     p = len(text_edits) // 2
     left = text_edits[:p]
-    right = text_edits[p:]
 
     merge_sort_text_edits(left)
     merge_sort_text_edits(right)
 
     left_idx = 0
-    right_idx = 0
     i = 0
     while left_idx < len(left) and right_idx < len(right):
         ret = compare_text_edits(left[left_idx], right[right_idx])
@@ -50,10 +48,7 @@ def merge_sort_text_edits(text_edits):
             #  smaller_equal -> take left to preserve order
             text_edits[i] = left[left_idx]
             i += 1
-            left_idx += 1
         else:
-            # greater -> take right
-            text_edits[i] = right[right_idx]
             i += 1
             right_idx += 1
     while left_idx < len(left):
