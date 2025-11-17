@@ -31,25 +31,25 @@ CONFIG_FILEs = ("pycodestyle.cfg", "setup.cfg", "tox.ini", ".flake8")
 
 class _StreamHandlerWrapper(socketserver.StreamRequestHandler):
     """A wrapper class that is used to construct a custom handler class."""
-
     delegate = None
 
     def setup(self):
-        super().setup()
-        self.delegate = self.DELEGATE_CLASS(self.rfile, self.wfile)
+        """Initialize the delegate handler with the streams."""
+        self.delegate = self.DELEGATE_CLASS(
+            JsonRpcStreamReader(self.rfile),
+            JsonRpcStreamWriter(self.wfile)
+        )
 
     def handle(self):
+        """Delegate handling of the request to the delegate instance."""
         try:
             self.delegate.start()
-        except OSError as e:
-            if os.name == "nt":
-                # Catch and pass on ConnectionResetError when parent process
-                # dies
-                # pylint: disable=no-member, undefined-variable
-                if isinstance(e, WindowsError) and e.winerror == 10054:
-                    pass
-
-        self.SHUTDOWN_CALL()
+        except Exception as e:
+            log.exception("Failed to handle request: %s", e)
+            raise
+        finally:
+            if hasattr(self, 'SHUTDOWN_CALL'):
+                self.SHUTDOWN_CALL()
 
 
 def start_tcp_lang_server(bind_addr, port, check_parent_process, handler_class):
@@ -394,17 +394,8 @@ class PythonLSPServer(MethodDispatcher):
         return flatten(self._hook("pylsp_code_lens", doc_uri))
 
     def completions(self, doc_uri, position):
-        workspace = self._match_uri_to_workspace(doc_uri)
-        document = workspace.get_document(doc_uri)
-        ignored_names = None
-        if isinstance(document, Cell):
-            # We need to get the ignored names from the whole notebook document
-            notebook_document = workspace.get_maybe_document(document.notebook_uri)
-            ignored_names = notebook_document.jedi_names(doc_uri)
-        completions = self._hook(
-            "pylsp_completions", doc_uri, position=position, ignored_names=ignored_names
-        )
-        return {"isIncomplete": False, "items": flatten(completions)}
+        """Returns completion items for the given position in the document."""
+        return flatten(self._hook("pylsp_completions", doc_uri, position=position))
 
     def completion_item_resolve(self, completion_item):
         doc_uri = completion_item.get("data", {}).get("doc_uri", None)
@@ -443,7 +434,6 @@ class PythonLSPServer(MethodDispatcher):
     def lint(self, doc_uri, is_saved):
         # Since we're debounced, the document may no longer be open
         workspace = self._match_uri_to_workspace(doc_uri)
-        document_object = workspace.documents.get(doc_uri, None)
         if isinstance(document_object, Document):
             self._lint_text_document(doc_uri, workspace, is_saved=is_saved)
         elif isinstance(document_object, Notebook):
