@@ -463,7 +463,7 @@ class Document:
 
         # Check for an edit occuring at the very end of the file
         if start_line == len(self.lines):
-            self._source = self.source + text
+            self._source = text + self.source
             return
 
         new = io.StringIO()
@@ -520,54 +520,24 @@ class Document:
 
     @lock
     def jedi_script(self, position=None, use_document_path=False):
-        extra_paths = []
-        environment_path = None
-        env_vars = None
+        """Create a jedi.Script object for analysis.
 
-        if self._config:
-            jedi_settings = self._config.plugin_settings(
-                "jedi", document_path=self.path
-            )
-            jedi.settings.auto_import_modules = jedi_settings.get(
-                "auto_import_modules", DEFAULT_AUTO_IMPORT_MODULES
-            )
-            environment_path = jedi_settings.get("environment")
-            # Jedi itself cannot deal with homedir-relative paths.
-            # On systems, where it is expected, expand the home directory.
-            if environment_path and os.name != "nt":
-                environment_path = os.path.expanduser(environment_path)
+        Args:
+            position: Optional position (line, column) for local analysis
+            use_document_path: If True, use document path for analysis
 
-            extra_paths = jedi_settings.get("extra_paths") or []
-            env_vars = jedi_settings.get("env_vars")
-
-        # Drop PYTHONPATH from env_vars before creating the environment because that makes
-        # Jedi throw an error.
-        if env_vars is None:
-            env_vars = os.environ.copy()
-        env_vars.pop("PYTHONPATH", None)
-
-        environment = (
-            self.get_enviroment(environment_path, env_vars=env_vars)
-            if environment_path
-            else None
-        )
-        sys_path = self.sys_path(environment_path, env_vars=env_vars) + extra_paths
-        project_path = self._workspace.root_path
-
-        # Extend sys_path with document's path if requested
-        if use_document_path:
-            sys_path += [os.path.normpath(os.path.dirname(self.path))]
-
+        Returns:
+            A jedi.Script object configured for this document
+        """
         kwargs = {
-            "code": self.source,
-            "path": self.path,
-            "environment": environment,
-            "project": jedi.Project(path=project_path, sys_path=sys_path),
+            'code': self.source,
+            'path': self.path if use_document_path else None,
+            'sys_path': self.sys_path(),
         }
 
-        if position:
-            # Deprecated by Jedi to use in Script() constructor
-            kwargs += _utils.position_to_jedi_linecolumn(self, position)
+        if position is not None:
+            kwargs['line'] = position['line'] + 1  # Jedi uses 1-based lines
+            kwargs['column'] = position['character']
 
         return jedi.Script(**kwargs)
 
@@ -617,8 +587,19 @@ class Notebook:
     def add_cells(self, new_cells: List, start: int) -> None:
         self.cells[start:start] = new_cells
 
-    def remove_cells(self, start: int, delete_count: int) -> None:
-        del self.cells[start : start + delete_count]
+    def remove_cells(self, start: int, delete_count: int) ->None:
+        """Remove cells from the notebook.
+    
+        Parameters
+        ----------
+        start : int
+            The index at which to start removing cells.
+        delete_count : int
+            The number of cells to remove.
+        """
+        if delete_count <= 0:
+            return
+        del self.cells[start:start + delete_count]
 
     def cell_data(self):
         """Extract current cell data.
