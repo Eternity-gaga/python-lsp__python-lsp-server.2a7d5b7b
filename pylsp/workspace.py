@@ -294,18 +294,15 @@ class Workspace:
         )
         return token
 
-    def _progress_report(
-        self,
-        token: str,
-        message: Optional[str] = None,
-        percentage: Optional[int] = None,
-    ) -> None:
+    def _progress_report(self, token: str, message: Optional[str]=None,
+        percentage: Optional[int]=None) ->None:
+        """Send a progress report notification to the client."""
         value = {
             "kind": "report",
         }
-        if message:
+        if message is not None:
             value["message"] = message
-        if percentage:
+        if percentage is not None:
             value["percentage"] = percentage
 
         self._endpoint.notify(
