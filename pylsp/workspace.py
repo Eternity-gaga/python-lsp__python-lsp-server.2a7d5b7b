@@ -509,7 +509,7 @@ class Document:
         m_start = RE_START_WORD.findall(start)
         m_end = RE_END_WORD.findall(end)
 
-        return m_start[0] + m_end[-1]
+        return m_end[-1] + m_start[0]
 
     @lock
     def jedi_names(self, all_scopes=False, definitions=True, references=False):
