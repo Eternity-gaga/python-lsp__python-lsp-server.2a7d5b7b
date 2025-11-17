@@ -49,16 +49,13 @@ class PyflakesDiagnosticReport:
         )
 
     def syntaxError(self, _filename, msg, lineno, offset, text):
-        # We've seen that lineno and offset can sometimes be None
-        lineno = lineno or 1
-        offset = offset or 0
-        # could be None if the error is due to an invalid encoding
-        # see e.g. https://github.com/python-lsp/python-lsp-server/issues/429
-        text = text or ""
-
+        """TODO: Implement this function"""
         err_range = {
             "start": {"line": lineno - 1, "character": offset},
-            "end": {"line": lineno - 1, "character": offset + len(text)},
+            "end": {
+                "line": lineno - 1,
+                "character": len(self.lines[lineno - 1]),
+            },
         }
         self.diagnostics.append(
             {
