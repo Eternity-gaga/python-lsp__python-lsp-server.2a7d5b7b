@@ -52,43 +52,53 @@ class _StreamHandlerWrapper(socketserver.StreamRequestHandler):
         self.SHUTDOWN_CALL()
 
 
-def start_tcp_lang_server(bind_addr, port, check_parent_process, handler_class):
+def start_tcp_lang_server(bind_addr, port, check_parent_process, handler_class
+    ):
+    """Start a TCP language server.
+
+    Args:
+        bind_addr: The address to bind the server to.
+        port: The port to listen on.
+        check_parent_process: If True, monitor the parent process and exit if it dies.
+        handler_class: The language server handler class to use for requests.
+    """
     if not issubclass(handler_class, PythonLSPServer):
         raise ValueError("Handler class must be an instance of PythonLSPServer")
 
-    def shutdown_server(check_parent_process, *args):
-        # pylint: disable=unused-argument
-        if check_parent_process:
-            log.debug("Shutting down server")
-            # Shutdown call must be done on a thread, to prevent deadlocks
-            stop_thread = threading.Thread(target=server.shutdown)
-            stop_thread.start()
+    # Configure the custom handler class
+    class Handler(_StreamHandlerWrapper):
+        DELEGATE_CLASS = handler_class
+        SHUTDOWN_CALL = lambda: server.shutdown()  # noqa
 
-    # Construct a custom wrapper class around the user's handler_class
-    wrapper_class = type(
-        handler_class.__name__ + "Handler",
-        (_StreamHandlerWrapper,),
-        {
-            "DELEGATE_CLASS": partial(
-                handler_class, check_parent_process=check_parent_process
-            ),
-            "SHUTDOWN_CALL": partial(shutdown_server, check_parent_process),
-        },
-    )
-
-    server = socketserver.TCPServer(
-        (bind_addr, port), wrapper_class, bind_and_activate=False
-    )
+    # Create the server
+    server = socketserver.TCPServer((bind_addr, port), Handler)
     server.allow_reuse_address = True
 
-    try:
-        server.server_bind()
-        server.server_activate()
-        log.info("Serving %s on (%s, %s)", handler_class.__name__, bind_addr, port)
-        server.serve_forever()
-    finally:
-        log.info("Shutting down")
-        server.server_close()
+    log.info(
+        "Starting %s TCP language server on %s:%s",
+        handler_class.__name__,
+        bind_addr,
+        port,
+    )
+
+    # Start the server in a separate thread
+    server_thread = threading.Thread(target=server.serve_forever)
+    server_thread.daemon = True
+    server_thread.start()
+
+    # If requested, monitor the parent process
+    if check_parent_process and os.getppid() != 1:
+        def watch_parent_process():
+            while True:
+                if not _utils.is_process_alive(os.getppid()):
+                    log.info("Parent process died, shutting down server")
+                    server.shutdown()
+                    break
+                time.sleep(PARENT_PROCESS_WATCH_INTERVAL)
+
+        monitor_thread = threading.Thread(target=watch_parent_process)
+        monitor_thread.daemon = True
+        monitor_thread.start()
 
 
 def start_io_lang_server(rfile, wfile, check_parent_process, handler_class):
