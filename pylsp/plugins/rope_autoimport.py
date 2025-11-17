@@ -97,9 +97,7 @@ def _should_import_class(word_node: tree.Leaf, expr: tree.BaseNode) -> bool:
     prev_node = None
     for node in expr.children:
         if isinstance(node, tree.Name):
-            if isinstance(prev_node, tree.Operator):
-                if node == word_node and prev_node.value == "(":
-                    return True
+            pass
         prev_node = node
 
     return False
