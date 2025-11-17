@@ -428,7 +428,8 @@ class PythonLSPServer(MethodDispatcher):
         return lambda: self._hook("pylsp_format_document", doc_uri, options=options)
 
     def format_range(self, doc_uri, range, options):
-        return self._hook("pylsp_format_range", doc_uri, range=range, options=options)
+        """Format a specific range in a document using the given options."""
+        return flatten(self._hook("pylsp_format_range", doc_uri, range=range, options=options))
 
     def highlight(self, doc_uri, position):
         return (
@@ -544,25 +545,26 @@ class PythonLSPServer(MethodDispatcher):
     def m_completion_item__resolve(self, **completionItem):
         return self.completion_item_resolve(completionItem)
 
-    def m_notebook_document__did_open(
-        self, notebookDocument=None, cellTextDocuments=None, **_kwargs
-    ):
+    def m_notebook_document__did_open(self, notebookDocument=None,
+        cellTextDocuments=None, **_kwargs):
+        """Handle notebook document open event.
+    
+        Args:
+            notebookDocument: The notebook document that was opened
+            cellTextDocuments: List of cell text documents in the notebook
+        """
         workspace = self._match_uri_to_workspace(notebookDocument["uri"])
-        workspace.put_notebook_document(
-            notebookDocument["uri"],
-            notebookDocument["notebookType"],
-            cells=notebookDocument["cells"],
-            version=notebookDocument.get("version"),
-            metadata=notebookDocument.get("metadata"),
-        )
-        for cell in cellTextDocuments or []:
+        workspace.put_notebook_document(notebookDocument["uri"])
+    
+        for cell_document in cellTextDocuments or []:
             workspace.put_cell_document(
-                cell["uri"],
+                cell_document["uri"],
                 notebookDocument["uri"],
-                cell["languageId"],
-                cell["text"],
-                version=cell.get("version"),
+                cell_document["languageId"],
+                cell_document["text"],
+                cell_document.get("version")
             )
+    
         self.lint(notebookDocument["uri"], is_saved=True)
 
     def m_notebook_document__did_close(
@@ -692,18 +694,14 @@ class PythonLSPServer(MethodDispatcher):
 
     def _cell_document__definition(self, cellDocument, position=None, **_kwargs):
         workspace = self._match_uri_to_workspace(cellDocument.notebook_uri)
-        notebookDocument = workspace.get_maybe_document(cellDocument.notebook_uri)
         if notebookDocument is None:
             raise ValueError("Invalid notebook document")
 
         cell_data = notebookDocument.cell_data()
-
-        # Concatenate all cells to be a single temporary document
-        total_source = "\n".join(data["source"] for data in cell_data.values())
         with workspace.temp_document(total_source) as temp_uri:
             # update position to be the position in the temp document
             if position is not None:
-                position["line"] += cell_data[cellDocument.uri]["line_start"]
+                pass
 
             definitions = self.definitions(temp_uri, position)
 
@@ -717,7 +715,6 @@ class PythonLSPServer(MethodDispatcher):
                             <= definition["range"]["start"]["line"]
                             <= data["line_end"]
                         ):
-                            definition["uri"] = cell_uri
                             definition["range"]["start"]["line"] -= data["line_start"]
                             definition["range"]["end"]["line"] -= data["line_start"]
                             break
@@ -866,4 +863,16 @@ def flatten(list_of_lists):
 
 
 def merge(list_of_dicts):
-    return {k: v for dictionary in list_of_dicts for k, v in dictionary.items()}
+    """Merge a list of dictionaries into a single dictionary.
+    
+    Args:
+        list_of_dicts: A list of dictionaries to be merged.
+        
+    Returns:
+        A single dictionary containing all key-value pairs from the input dictionaries.
+        When keys overlap, values from later dictionaries overwrite earlier ones.
+    """
+    result = {}
+    for dictionary in list_of_dicts:
+        result.update(dictionary)
+    return result

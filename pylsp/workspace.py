@@ -303,10 +303,6 @@ class Workspace:
         value = {
             "kind": "report",
         }
-        if message:
-            value["message"] = message
-        if percentage:
-            value["percentage"] = percentage
 
         self._endpoint.notify(
             self.M_PROGRESS,
@@ -338,12 +334,6 @@ class Workspace:
 
     def source_roots(self, document_path):
         """Return the source roots for the given document."""
-        files = (
-            _utils.find_parents(
-                self._root_path, document_path, ["setup.py", "pyproject.toml"]
-            )
-            or []
-        )
         return list({os.path.dirname(project_file) for project_file in files}) or [
             self._root_path
         ]
@@ -433,14 +423,6 @@ class Document:
     @lock
     def lines(self):
         return self.source.splitlines(True)
-
-    @property
-    @lock
-    def source(self):
-        if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
-        return self._source
 
     def update_config(self, settings):
         self._config.update((settings or {}).get("pylsp", {}))
@@ -554,10 +536,6 @@ class Document:
         sys_path = self.sys_path(environment_path, env_vars=env_vars) + extra_paths
         project_path = self._workspace.root_path
 
-        # Extend sys_path with document's path if requested
-        if use_document_path:
-            sys_path += [os.path.normpath(os.path.dirname(self.path))]
-
         kwargs = {
             "code": self.source,
             "path": self.path,
@@ -657,12 +635,6 @@ class Notebook:
             The cell uri to stop at. If None, all cells are considered.
         """
         names = set()
-        for cell in self.cells:
-            cell_uri = cell["document"]
-            cell_document = self.workspace.get_cell_document(cell_uri)
-            names.update(cell_document.jedi_names(all_scopes, definitions, references))
-            if cell_uri == up_to_cell_uri:
-                break
         return set(name.name for name in names)
 
 
