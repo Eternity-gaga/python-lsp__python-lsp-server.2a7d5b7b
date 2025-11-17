@@ -144,12 +144,12 @@ def start_ws_lang_server(port, check_parent_process, handler_class):
 
         def send_message(message, websocket):
             """Handler to send responses of  processed requests to respective web socket clients"""
+            import asyncio
             try:
-                # pylint: disable=c-extension-no-member
-                payload = json.dumps(message, ensure_ascii=False)
-                asyncio.run(websocket.send(payload))
-            except Exception as e:  # pylint: disable=broad-except
-                log.exception("Failed to write message %s, %s", message, str(e))
+                # Convert message to JSON and send through websocket
+                asyncio.run(websocket.send(json.dumps(message)))
+            except Exception as e:
+                log.exception("Failed to send message %s, %s", message, str(e))
 
         async def run_server():
             async with websockets.serve(pylsp_ws, port=port):
