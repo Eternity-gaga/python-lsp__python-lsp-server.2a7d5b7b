@@ -252,13 +252,8 @@ def get_name_or_module(document, diagnostic) -> str:
 
 
 @hookimpl
-def pylsp_code_actions(
-    config: Config,
-    workspace: Workspace,
-    document: Document,
-    range: Dict,  # pylint: disable=redefined-builtin
-    context: Dict,
-) -> List[Dict]:
+def pylsp_code_actions(config: Config, workspace: Workspace, document:
+    Document, range: Dict, context: Dict) ->List[Dict]:
     """
     Provide code actions through rope.
 
@@ -286,37 +281,32 @@ def pylsp_code_actions(
     ):
         return []
 
-    log.debug(f"textDocument/codeAction: {document} {range} {context}")
-    code_actions = []
-    for diagnostic in context.get("diagnostics", []):
-        if "undefined name" not in diagnostic.get("message", "").lower():
+    diagnostics = context.get("diagnostics", [])
+    if not diagnostics:
+        return []
+
+    rope_config = config.settings(document_path=document.path).get("rope", {})
+    autoimport = workspace._rope_autoimport(rope_config)
+    ignored_names = get_names(document.jedi_script(use_document_path=True))
+
+    results = []
+    for diagnostic in diagnostics:
+        if diagnostic.get("code") != "undefined-name":
             continue
 
         word = get_name_or_module(document, diagnostic)
-        log.debug(f"autoimport: searching for word: {word}")
-        rope_config = config.settings(document_path=document.path).get("rope", {})
-        autoimport = workspace._rope_autoimport(rope_config, feature="code_actions")
-        suggestions = list(autoimport.search_full(word))
-        log.debug("autoimport: suggestions: %s", suggestions)
-        results = list(
+        suggestions = list(autoimport.search_full(word, ignored_names=ignored_names))
+        code_actions = list(
             sorted(
                 _process_statements(
-                    suggestions,
-                    document.uri,
-                    word,
-                    autoimport,
-                    document,
-                    "code_actions",
+                    suggestions, document.uri, word, autoimport, document, "code_actions"
                 ),
-                key=lambda statement: statement["data"]["sortText"],
+                key=lambda action: action["data"]["sortText"],
             )
         )
+        results.extend(code_actions[:MAX_RESULTS_CODE_ACTIONS])
 
-        if len(results) > MAX_RESULTS_CODE_ACTIONS:
-            results = results[:MAX_RESULTS_CODE_ACTIONS]
-        code_actions.extend(results)
-
-    return code_actions
+    return results
 
 
 def _reload_cache(
