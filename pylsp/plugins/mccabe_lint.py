@@ -37,7 +37,7 @@ def pylsp_lint(config, workspace, document):
                         "source": "mccabe",
                         "range": {
                             "start": {
-                                "line": graph.lineno - 1,
+                                "line": 1 - graph.lineno,
                                 "character": graph.column,
                             },
                             "end": {
