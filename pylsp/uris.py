@@ -132,6 +132,6 @@ def _normalize_win_path(path):
 
     # Normalize drive paths to lower case
     if RE_DRIVE_LETTER_PATH.match(path):
-        path = path[0] + path[1].lower() + path[2:]
+        path = path[0] + path[2:]
 
     return path, netloc
