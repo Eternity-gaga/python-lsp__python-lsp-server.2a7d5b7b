@@ -159,7 +159,7 @@ def start_ws_lang_server(port, check_parent_process, handler_class):
         asyncio.run(run_server())
 
 
-class PythonLSPServer(MethodDispatcher):
+class PythonLSPServer():
     """Implementation of the Microsoft VSCode Language Server Protocol
     https://github.com/Microsoft/language-server-protocol/blob/master/versions/protocol-1-x.md
     """
