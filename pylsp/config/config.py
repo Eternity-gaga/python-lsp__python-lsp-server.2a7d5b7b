@@ -45,64 +45,31 @@ class PluginManager(pluggy.PluginManager):
 
 class Config:
     def __init__(self, root_uri, init_opts, process_id, capabilities):
-        self._root_path = uris.to_fs_path(root_uri)
+        """Initialize the configuration with the given parameters."""
         self._root_uri = root_uri
         self._init_opts = init_opts
         self._process_id = process_id
         self._capabilities = capabilities
-
+        self._root_path = uris.to_fs_path(root_uri)
+    
+        # Initialize plugin manager
+        self._pm = PluginManager(PYLSP)
+        self._pm.add_hookspecs(hookspecs)
+    
+        # Load plugins
+        for entry_point in entry_points(group='pylsp'):
+            try:
+                self._pm.register(entry_point.load())
+            except Exception as e:  # pylint: disable=broad-except
+                log.warning("Failed to load %s entry point '%s': %s", PYLSP, entry_point.name, e)
+    
+        # Initialize settings and config sources
         self._settings = {}
         self._plugin_settings = {}
-
         self._config_sources = {}
-        try:
-            from .flake8_conf import Flake8Config
-
-            self._config_sources["flake8"] = Flake8Config(self._root_path)
-        except ImportError:
-            pass
-        try:
-            from .pycodestyle_conf import PyCodeStyleConfig
-
-            self._config_sources["pycodestyle"] = PyCodeStyleConfig(self._root_path)
-        except ImportError:
-            pass
-
-        self._pm = PluginManager(PYLSP)
-        self._pm.trace.root.setwriter(log.debug)
-        self._pm.enable_tracing()
-        self._pm.add_hookspecs(hookspecs)
-
-        # Pluggy will skip loading a plugin if it throws a DistributionNotFound exception.
-        # However I don't want all plugins to have to catch ImportError and re-throw. So here we'll filter
-        # out any entry points that throw ImportError assuming one or more of their dependencies isn't present.
-        for entry_point in entry_points(group=PYLSP):
-            try:
-                entry_point.load()
-            except Exception as e:  # pylint: disable=broad-except
-                log.info(
-                    "Failed to load %s entry point '%s': %s", PYLSP, entry_point.name, e
-                )
-                self._pm.set_blocked(entry_point.name)
-
-        # Load the entry points into pluggy, having blocked any failing ones.
-        # Despite the API name, recent Pluggy versions will use ``importlib_metadata``.
-        self._pm.load_setuptools_entrypoints(PYLSP)
-
-        for name, plugin in self._pm.list_name_plugin():
-            if plugin is not None:
-                log.info("Loaded pylsp plugin %s from %s", name, plugin)
-
-        for plugin_conf in self._pm.hook.pylsp_settings(config=self):
-            self._plugin_settings = _utils.merge_dicts(
-                self._plugin_settings, plugin_conf
-            )
-
-        self._plugin_settings = _utils.merge_dicts(
-            self._plugin_settings, self._init_opts.get("pylsp", {})
-        )
-
-        self._update_disabled_plugins()
+    
+        # Initialize disabled plugins list
+        self._disabled_plugins = []
 
     @property
     def disabled_plugins(self):
