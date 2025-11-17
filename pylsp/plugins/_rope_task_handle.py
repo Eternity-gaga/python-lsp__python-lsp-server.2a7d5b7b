@@ -38,13 +38,19 @@ class PylspJobSet(BaseJobSet):
         else:
             self._report()
 
-    def check_status(self) -> None:
-        pass
-
     def get_percent_done(self) -> Optional[float]:
         if self.count == 0:
             return 0
         return (self.done / self.count) * 100
+
+    def _report(self):
+        percent = int(self.get_percent_done())
+        message = f"{self.job_name} {self.done}/{self.count}"
+        log.debug(f"Reporting {message} {percent}%")
+        self._reporter(message, percent)
+
+    def check_status(self) -> None:
+        pass
 
     def increment(self) -> None:
         """
@@ -54,12 +60,6 @@ class PylspJobSet(BaseJobSet):
         """
         self.count += 1
         self._report()
-
-    def _report(self):
-        percent = int(self.get_percent_done())
-        message = f"{self.job_name} {self.done}/{self.count}"
-        log.debug(f"Reporting {message} {percent}%")
-        self._reporter(message, percent)
 
 
 class PylspTaskHandle(BaseTaskHandle):
