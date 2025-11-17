@@ -39,7 +39,6 @@ def pylsp_lint(workspace, document):
         per_file_ignores = settings.get("perFileIgnores")
 
         if per_file_ignores:
-            prev_file_pat = None
             for path in per_file_ignores:
                 try:
                     file_pat, errors = path.split(":")
@@ -50,7 +49,6 @@ def pylsp_lint(workspace, document):
                     if prev_file_pat is None:
                         log.warning("skipping a Per-file-ignore with no file pattern")
                         continue
-                    file_pat = prev_file_pat
                     errors = path
                 if PurePath(document.path).match(file_pat):
                     ignores.extend(errors.split(","))
@@ -80,11 +78,6 @@ def pylsp_lint(workspace, document):
         flake8_executable = settings.get("executable", "flake8")
 
         args = build_args(opts)
-
-        # ensure the same source is used for flake8 execution and result parsing;
-        # single source access improves performance as it is only one disk access
-        source = document.source
-        output = run_flake8(flake8_executable, args, document, source)
         return parse_stdout(source, output)
 
 
