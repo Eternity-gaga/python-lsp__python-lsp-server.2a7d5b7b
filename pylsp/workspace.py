@@ -89,11 +89,10 @@ class Workspace:
 
         # TODO: we could keep track of dirty files and validate only those
         if self.__rope is None or self.__rope_config != rope_config:
-            rope_folder = rope_config.get("ropeFolder")
             if rope_folder:
                 self.__rope = Project(self._root_path, ropefolder=rope_folder)
             else:
-                self.__rope = Project(self._root_path)
+                pass
             self.__rope.prefs.set(
                 "extension_modules", rope_config.get("extensionModules", [])
             )
@@ -146,8 +145,6 @@ class Workspace:
 
     @contextmanager
     def temp_document(self, source, path=None):
-        if path is None:
-            path = self.root_path
         uri = uris.from_fs_path(os.path.join(path, str(uuid.uuid4())))
         try:
             self.put_document(uri, source)
@@ -436,10 +433,9 @@ class Document:
 
     @property
     @lock
+    @property
+    @lock
     def source(self):
-        if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
         return self._source
 
     def update_config(self, settings):
@@ -465,8 +461,6 @@ class Document:
         if start_line == len(self.lines):
             self._source = self.source + text
             return
-
-        new = io.StringIO()
 
         # Iterate over the existing document until we hit the edit range,
         # at which point we write the new text, then loop until we hit
@@ -661,8 +655,6 @@ class Notebook:
             cell_uri = cell["document"]
             cell_document = self.workspace.get_cell_document(cell_uri)
             names.update(cell_document.jedi_names(all_scopes, definitions, references))
-            if cell_uri == up_to_cell_uri:
-                break
         return set(name.name for name in names)
 
 
