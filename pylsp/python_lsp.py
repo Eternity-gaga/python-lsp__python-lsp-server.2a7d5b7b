@@ -31,25 +31,25 @@ CONFIG_FILEs = ("pycodestyle.cfg", "setup.cfg", "tox.ini", ".flake8")
 
 class _StreamHandlerWrapper(socketserver.StreamRequestHandler):
     """A wrapper class that is used to construct a custom handler class."""
-
     delegate = None
 
     def setup(self):
-        super().setup()
-        self.delegate = self.DELEGATE_CLASS(self.rfile, self.wfile)
+        """Initialize the delegate handler with the streams."""
+        self.delegate = self.DELEGATE_CLASS(
+            JsonRpcStreamReader(self.rfile),
+            JsonRpcStreamWriter(self.wfile)
+        )
 
     def handle(self):
+        """Delegate handling of the request to the delegate instance."""
         try:
             self.delegate.start()
-        except OSError as e:
-            if os.name == "nt":
-                # Catch and pass on ConnectionResetError when parent process
-                # dies
-                # pylint: disable=no-member, undefined-variable
-                if isinstance(e, WindowsError) and e.winerror == 10054:
-                    pass
-
-        self.SHUTDOWN_CALL()
+        except Exception as e:
+            log.exception("Failed to handle request: %s", e)
+            raise
+        finally:
+            if hasattr(self, 'SHUTDOWN_CALL'):
+                self.SHUTDOWN_CALL()
 
 
 def start_tcp_lang_server(bind_addr, port, check_parent_process, handler_class):
