@@ -22,7 +22,6 @@ def _resolve_completion(completion, data, markup_kind):
         doc = _utils.format_docstring(data.get_doc(), markup_kind=markup_kind)
     except Exception as e:
         log.debug("Failed to resolve Rope completion: %s", e)
-        doc = ""
     completion["detail"] = "{0} {1}".format(data.scope or "", data.name)
     completion["documentation"] = doc
     return completion
