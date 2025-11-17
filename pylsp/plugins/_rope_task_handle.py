@@ -96,8 +96,9 @@ class PylspTaskHandle(BaseTaskHandle):
     def is_stopped(self) -> bool:
         pass
 
-    def get_jobsets(self) -> Sequence[BaseJobSet]:
-        pass
+    def get_jobsets(self) ->Sequence[BaseJobSet]:
+        """TODO: Implement this function"""
+        return self.job_sets
 
     def _inform_observers(self) -> None:
         for observer in self.observers:
