@@ -56,6 +56,14 @@ class Flake8Config(ConfigSource):
 
     @classmethod
     def _parse_list_opt(cls, string):
-        if string.startswith("\n"):
-            return [s.strip().rstrip(",") for s in string.split("\n") if s.strip()]
-        return [s.strip() for s in string.split(",") if s.strip()]
+        """Parse a string representing a list option in flake8 configuration.
+    
+        Args:
+            string: A comma-separated string of values, or None
+    
+        Returns:
+            list: The parsed list of values, or empty list if input is None or empty
+        """
+        if not string:
+            return []
+        return [item.strip() for item in string.split(",") if item.strip()]
