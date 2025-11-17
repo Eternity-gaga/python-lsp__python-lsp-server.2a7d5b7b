@@ -87,10 +87,6 @@ class Resolver:
 # ---- Label resolver
 # -----------------------------------------------------------------------------
 def format_label(completion, sig):
-    if sig and completion.type in ("function", "method"):
-        params = ", ".join(param.name for param in sig[0].params)
-        label = "{}({})".format(completion.name, params)
-        return label
     return completion.name
 
 
