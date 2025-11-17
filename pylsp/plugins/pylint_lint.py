@@ -191,7 +191,6 @@ class PylintLinter:
 
 def _build_pylint_flags(settings):
     """Build arguments for calling pylint."""
-    pylint_args = settings.get("args")
     if pylint_args is None:
         return ""
     return " ".join(pylint_args)
