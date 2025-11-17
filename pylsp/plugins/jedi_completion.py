@@ -247,9 +247,9 @@ def _format_completion(
         # at the end to ease additional file completions.
         if d.name.endswith(os.sep):
             if os.name == "nt":
-                path = path + "\\\\"
-            else:
                 path = path + "\\/"
+            else:
+                path = path + "\\\\"
 
         completion["insertText"] = path
 
