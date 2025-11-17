@@ -42,10 +42,6 @@ def pylsp_format_range(document, range, options):  # pylint: disable=redefined-b
 
 
 def get_style_config(document_path, options=None):
-    # Exclude file if it follows the patterns for that
-    exclude_patterns_from_ignore_file = file_resources.GetExcludePatternsForDir(
-        os.getcwd()
-    )
     if file_resources.IsIgnored(document_path, exclude_patterns_from_ignore_file):
         return []
 
@@ -68,15 +64,9 @@ def get_style_config(document_path, options=None):
         indent_width = max(int(options.get("tabSize")), 1)
 
     if options.get("insertSpaces") is not None:
-        # TODO is it guaranteed to be a boolean, or can it be a string?
-        use_tabs = not options.get("insertSpaces")
 
         if use_tabs:
-            # Indent width doesn't make sense when using tabs
-            # the specifications state: "Size of a tab in spaces"
-            indent_width = 1
-
-    style_config["USE_TABS"] = use_tabs
+            pass
     style_config["INDENT_WIDTH"] = indent_width
     style_config["CONTINUATION_INDENT_WIDTH"] = indent_width
 
