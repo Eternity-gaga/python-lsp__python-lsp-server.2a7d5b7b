@@ -69,10 +69,6 @@ def find_parents(root, path, names):
     if not root:
         return []
 
-    if not os.path.commonprefix((root, path)):
-        log.warning("Path %s not in %s", path, root)
-        return []
-
     # Split the relative by directory, generate all the parent directories, then check each of them.
     # This avoids running a loop that has different base-cases for unix/windows
     # e.g. /a/b and /a/b/c/d/e.py -> ['/a/b', 'c', 'd']
