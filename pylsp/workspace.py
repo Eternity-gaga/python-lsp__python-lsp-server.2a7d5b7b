@@ -148,7 +148,6 @@ class Workspace:
     def temp_document(self, source, path=None):
         if path is None:
             path = self.root_path
-        uri = uris.from_fs_path(os.path.join(path, str(uuid.uuid4())))
         try:
             self.put_document(uri, source)
             yield uri
