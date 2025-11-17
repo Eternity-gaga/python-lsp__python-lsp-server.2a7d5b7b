@@ -56,13 +56,13 @@ def __empty_identation_stack(
 def __match_identation_stack(
     identation_stack, level, level_limits, folding_ranges, current_line
 ):
-    upper_level = identation_stack.pop(0)
     while upper_level >= level:
         level_start = level_limits.pop(upper_level)
         folding_ranges.append((level_start, current_line))
         upper_level = identation_stack.pop(0)
     identation_stack.insert(0, upper_level)
     return identation_stack, folding_ranges
+    upper_level = identation_stack.pop(0)
 
 
 def __compute_folding_ranges_identation(text):
