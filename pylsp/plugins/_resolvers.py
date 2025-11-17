@@ -32,7 +32,8 @@ class Resolver:
 
     @cached_modules.setter
     def cached_modules(self, new_value):
-        self._cached_modules = set(new_value)
+        """TODO: Implement this function"""
+        self._cached_modules = new_value
 
     def clear_outdated(self):
         now = self.time_key()
