@@ -71,34 +71,50 @@ class PylspTaskHandle(BaseTaskHandle):
     _report: Callable[[str, str], None]
 
     def __init__(self, workspace: Workspace):
+        """Initialize the task handle with workspace and empty state"""
         self.workspace = workspace
-        self.job_sets = []
+        self.name = "PylspTask"
         self.observers = []
+        self.job_sets = []
+        self.stopped = False
+        self._report = lambda msg, percent: None
 
-    def create_jobset(self, name="JobSet", count: Optional[int] = None):
-        report_iter = self.workspace.report_progress(
-            name, None, None, skip_token_initialization=True
-        )
-        result = PylspJobSet(count, report_iter)
-        self.job_sets.append(result)
-        self._inform_observers()
-        return result
+    def create_jobset(self, name='JobSet', count: Optional[int]=None):
+        """Create a new job set with the given name and optional count"""
+        report_iter = self.workspace._report_progress(name)
+        job_set = PylspJobSet(count, report_iter)
+        job_set.job_name = name
+        self.job_sets.append(job_set)
+        return job_set
 
     def stop(self) -> None:
-        pass
+        """Stop all jobs and notify observers"""
+        self.stopped = True
+        self._inform_observers()
 
     def current_jobset(self) -> Optional[BaseJobSet]:
-        pass
+        """Return the most recently created job set"""
+        if not self.job_sets:
+            return None
+        return self.job_sets[-1]
 
     def add_observer(self) -> None:
+        """Add an observer to be notified of changes"""
+        # In the context of pylsp, observers are typically added through other means
         pass
 
     def is_stopped(self) -> bool:
-        pass
+        """Return whether the task has been stopped"""
+        return self.stopped
 
     def get_jobsets(self) -> Sequence[BaseJobSet]:
-        pass
+        """Return all job sets"""
+        return self.job_sets
 
     def _inform_observers(self) -> None:
+        """Notify all observers of changes"""
         for observer in self.observers:
-            observer()
+            try:
+                observer()
+            except Exception:
+                log.exception("Error informing observer")
