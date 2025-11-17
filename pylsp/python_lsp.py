@@ -351,28 +351,6 @@ class PythonLSPServer(MethodDispatcher):
 
         self._dispatchers = self._hook("pylsp_dispatchers")
         self._hook("pylsp_initialize")
-
-        if (
-            self._check_parent_process
-            and processId is not None
-            and self.watching_thread is None
-        ):
-
-            def watch_parent_process(pid):
-                # exit when the given pid is not alive
-                if not _utils.is_process_alive(pid):
-                    log.info("parent process %s is not alive, exiting!", pid)
-                    self.m_exit()
-                else:
-                    threading.Timer(
-                        PARENT_PROCESS_WATCH_INTERVAL, watch_parent_process, args=[pid]
-                    ).start()
-
-            self.watching_thread = threading.Thread(
-                target=watch_parent_process, args=(processId,)
-            )
-            self.watching_thread.daemon = True
-            self.watching_thread.start()
         # Get our capabilities
         return {
             "capabilities": self.capabilities(),
@@ -660,9 +638,8 @@ class PythonLSPServer(MethodDispatcher):
         workspace.put_document(
             textDocument["uri"],
             textDocument["text"],
-            version=textDocument.get("version"),
+            version=textDocument.get("version")
         )
-        self._hook("pylsp_document_did_open", textDocument["uri"])
         self.lint(textDocument["uri"], is_saved=True)
 
     def m_text_document__did_change(
@@ -691,38 +668,22 @@ class PythonLSPServer(MethodDispatcher):
         return self.completions(textDocument["uri"], position)
 
     def _cell_document__definition(self, cellDocument, position=None, **_kwargs):
-        workspace = self._match_uri_to_workspace(cellDocument.notebook_uri)
-        notebookDocument = workspace.get_maybe_document(cellDocument.notebook_uri)
-        if notebookDocument is None:
-            raise ValueError("Invalid notebook document")
-
-        cell_data = notebookDocument.cell_data()
-
-        # Concatenate all cells to be a single temporary document
-        total_source = "\n".join(data["source"] for data in cell_data.values())
-        with workspace.temp_document(total_source) as temp_uri:
-            # update position to be the position in the temp document
-            if position is not None:
-                position["line"] += cell_data[cellDocument.uri]["line_start"]
-
-            definitions = self.definitions(temp_uri, position)
-
-            # Translate temp_uri locations to cell document locations
-            for definition in definitions:
-                if definition["uri"] == temp_uri:
-                    # Find the cell the start line is in and adjust the uri and line numbers
-                    for cell_uri, data in cell_data.items():
-                        if (
-                            data["line_start"]
-                            <= definition["range"]["start"]["line"]
-                            <= data["line_end"]
-                        ):
-                            definition["uri"] = cell_uri
-                            definition["range"]["start"]["line"] -= data["line_start"]
-                            definition["range"]["end"]["line"] -= data["line_start"]
-                            break
-
-            return definitions
+        """Find definitions for symbols in a notebook cell document.
+    
+        Args:
+            cellDocument: The cell document to find definitions in
+            position: The position within the cell document
+            **_kwargs: Additional keyword arguments
+        
+        Returns:
+            List of definition locations or None if no definitions found
+        """
+        # Get the notebook document that contains this cell
+        notebook_uri = cellDocument.notebook_uri
+        workspace = self._match_uri_to_workspace(notebook_uri)
+    
+        # Use the regular definitions hook but with the cell's URI
+        return flatten(self._hook("pylsp_definitions", cellDocument.uri, position=position))
 
     def m_text_document__definition(self, textDocument=None, position=None, **_kwargs):
         # textDocument here is just a dict with a uri
@@ -785,7 +746,6 @@ class PythonLSPServer(MethodDispatcher):
         if event is None:
             return
         added = event.get("added", [])
-        removed = event.get("removed", [])
 
         for removed_info in removed:
             if "uri" in removed_info:
@@ -795,23 +755,9 @@ class PythonLSPServer(MethodDispatcher):
         for added_info in added:
             if "uri" in added_info:
                 added_uri = added_info["uri"]
-                workspace_config = config.Config(
-                    added_uri,
-                    self.config._init_opts,
-                    self.config._process_id,
-                    self.config._capabilities,
-                )
                 workspace_config.update(self.config._settings)
-                self.workspaces[added_uri] = Workspace(
-                    added_uri, self._endpoint, workspace_config
-                )
-
-        root_workspace_removed = any(
-            removed_info["uri"] == self.root_uri for removed_info in removed
-        )
         workspace_added = len(added) > 0 and "uri" in added[0]
         if root_workspace_removed and workspace_added:
-            added_uri = added[0]["uri"]
             self.root_uri = added_uri
             new_root_workspace = self.workspaces[added_uri]
             self.config = new_root_workspace._config
@@ -833,8 +779,6 @@ class PythonLSPServer(MethodDispatcher):
         doc_uris = list(self.workspace._docs.keys())
         for uri in doc_uris:
             doc = self.workspace._docs.pop(uri)
-            new_workspace = self._match_uri_to_workspace(uri)
-            new_workspace._docs[uri] = doc
 
     def m_workspace__did_change_watched_files(self, changes=None, **_kwargs):
         changed_py_files = set()

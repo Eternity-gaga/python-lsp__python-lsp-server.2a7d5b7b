@@ -44,6 +44,27 @@ class Workspace:
     M_APPLY_EDIT = "workspace/applyEdit"
     M_SHOW_MESSAGE = "window/showMessage"
 
+    def put_notebook_document(
+        self, doc_uri, notebook_type, cells, version=None, metadata=None
+    ):
+        self._docs[doc_uri] = self._create_notebook_document(
+            doc_uri, notebook_type, cells, version, metadata
+        )
+
+    def add_notebook_cells(self, doc_uri, cells, start):
+        self._docs[doc_uri].add_cells(cells, start)
+
+    def _create_document(self, doc_uri, source=None, version=None):
+        path = uris.to_fs_path(doc_uri)
+        return Document(
+            doc_uri,
+            self,
+            source=source,
+            version=version,
+            extra_sys_path=self.source_roots(path),
+            rope_project_builder=self._rope_project_builder,
+        )
+
     def __init__(self, root_uri, endpoint, config=None):
         self._config = config
         self._root_uri = root_uri
@@ -66,22 +87,98 @@ class Workspace:
             {}
         )  # Type: Dict[Literal["completions", "code_actions"], rope.contrib.autoimport.sqlite.AutoImport]
 
-    def _rope_autoimport(
+    def get_maybe_document(self, doc_uri):
+        return self._docs.get(doc_uri)
+
+    @contextmanager
+    def temp_document(self, source, path=None):
+        if path is None:
+            path = self.root_path
+        try:
+            self.put_document(uri, source)
+            yield uri
+        finally:
+            self.rm_document(uri)
+
+    def remove_notebook_cells(self, doc_uri, start, delete_count):
+        self._docs[doc_uri].remove_cells(start, delete_count)
+
+    def _progress_report(
         self,
-        rope_config: Optional,
-        memory: bool = False,
-        feature: Literal["completions", "code_actions"] = "completions",
-    ):
-        # pylint: disable=import-outside-toplevel
-        from rope.contrib.autoimport.sqlite import AutoImport
+        token: str,
+        message: Optional[str] = None,
+        percentage: Optional[int] = None,
+    ) -> None:
+        value = {
+            "kind": "report",
+        }
+        if message:
+            value["message"] = message
+        if percentage:
+            value["percentage"] = percentage
 
-        if feature not in ["completions", "code_actions"]:
-            raise ValueError(f"Unknown feature {feature}")
+        self._endpoint.notify(
+            self.M_PROGRESS,
+            params={
+                "token": token,
+                "value": value,
+            },
+        )
 
-        if self.__rope_autoimport.get(feature, None) is None:
-            project = self._rope_project_builder(rope_config)
-            self.__rope_autoimport[feature] = AutoImport(project, memory=memory)
-        return self.__rope_autoimport[feature]
+    @property
+    def documents(self):
+        return self._docs
+
+    def update_document(self, doc_uri, change, version=None):
+        self._docs[doc_uri].apply_change(change)
+        self._docs[doc_uri].version = version
+
+    @property
+    def root_uri(self):
+        return self._root_uri
+
+    def _progress_begin(
+        self,
+        title: str,
+        message: Optional[str] = None,
+        percentage: Optional[int] = None,
+        skip_token_initialization: bool = False,
+    ) -> str:
+        token = str(uuid.uuid4())
+
+        if not skip_token_initialization:
+            try:
+                self._endpoint.request(
+                    self.M_INITIALIZE_PROGRESS, {"token": token}
+                ).result(timeout=1.0)
+            except Exception:  # pylint: disable=broad-exception-caught
+                log.warning(
+                    "There was an error while trying to initialize progress reporting."
+                    "Likely progress reporting was used in a synchronous LSP handler, "
+                    "which is not supported by progress reporting yet. "
+                    "To prevent waiting for the timeout you can set "
+                    "`skip_token_initialization=True`. "
+                    "Not every editor will show progress then, but many will.",
+                    exc_info=True,
+                )
+
+        value = {
+            "kind": "begin",
+            "title": title,
+        }
+        if message is not None:
+            value["message"] = message
+        if percentage is not None:
+            value["percentage"] = percentage
+
+        self._endpoint.notify(
+            self.M_PROGRESS,
+            params={
+                "token": token,
+                "value": value,
+            },
+        )
+        return token
 
     def _rope_project_builder(self, rope_config):
         # pylint: disable=import-outside-toplevel
@@ -102,22 +199,30 @@ class Workspace:
         self.__rope.validate()
         return self.__rope
 
-    @property
-    def documents(self):
-        return self._docs
-
-    @property
-    def root_path(self):
-        return self._root_path
-
-    @property
-    def root_uri(self):
-        return self._root_uri
-
-    def is_local(self):
-        return (self._root_uri_scheme in ["", "file"]) and os.path.exists(
-            self._root_path
+    def show_message(self, message, msg_type=lsp.MessageType.Info):
+        self._endpoint.notify(
+            self.M_SHOW_MESSAGE, params={"type": msg_type, "message": message}
         )
+
+    def _rope_autoimport(
+        self,
+        rope_config: Optional,
+        memory: bool = False,
+        feature: Literal["completions", "code_actions"] = "completions",
+    ):
+        # pylint: disable=import-outside-toplevel
+        from rope.contrib.autoimport.sqlite import AutoImport
+
+        if feature not in ["completions", "code_actions"]:
+            raise ValueError(f"Unknown feature {feature}")
+
+        if self.__rope_autoimport.get(feature, None) is None:
+            project = self._rope_project_builder(rope_config)
+            self.__rope_autoimport[feature] = AutoImport(project, memory=memory)
+        return self.__rope_autoimport[feature]
+
+    def rm_document(self, doc_uri):
+        self._docs.pop(doc_uri)
 
     def get_document(self, doc_uri):
         """Return a managed document if-present, else create one pointing at disk.
@@ -125,76 +230,6 @@ class Workspace:
         See https://github.com/Microsoft/language-server-protocol/issues/177
         """
         return self._docs.get(doc_uri) or self._create_document(doc_uri)
-
-    def get_cell_document(self, doc_uri):
-        return self._docs.get(doc_uri)
-
-    def get_maybe_document(self, doc_uri):
-        return self._docs.get(doc_uri)
-
-    def put_document(self, doc_uri, source, version=None):
-        self._docs[doc_uri] = self._create_document(
-            doc_uri, source=source, version=version
-        )
-
-    def put_notebook_document(
-        self, doc_uri, notebook_type, cells, version=None, metadata=None
-    ):
-        self._docs[doc_uri] = self._create_notebook_document(
-            doc_uri, notebook_type, cells, version, metadata
-        )
-
-    @contextmanager
-    def temp_document(self, source, path=None):
-        if path is None:
-            path = self.root_path
-        uri = uris.from_fs_path(os.path.join(path, str(uuid.uuid4())))
-        try:
-            self.put_document(uri, source)
-            yield uri
-        finally:
-            self.rm_document(uri)
-
-    def add_notebook_cells(self, doc_uri, cells, start):
-        self._docs[doc_uri].add_cells(cells, start)
-
-    def remove_notebook_cells(self, doc_uri, start, delete_count):
-        self._docs[doc_uri].remove_cells(start, delete_count)
-
-    def update_notebook_metadata(self, doc_uri, metadata):
-        self._docs[doc_uri].metadata = metadata
-
-    def put_cell_document(
-        self, doc_uri, notebook_uri, language_id, source, version=None
-    ):
-        self._docs[doc_uri] = self._create_cell_document(
-            doc_uri, notebook_uri, language_id, source, version
-        )
-
-    def rm_document(self, doc_uri):
-        self._docs.pop(doc_uri)
-
-    def update_document(self, doc_uri, change, version=None):
-        self._docs[doc_uri].apply_change(change)
-        self._docs[doc_uri].version = version
-
-    def update_config(self, settings):
-        self._config.update((settings or {}).get("pylsp", {}))
-        for doc_uri in self.documents:
-            if isinstance(document := self.get_document(doc_uri), Notebook):
-                # Notebook documents don't have a config. The config is
-                # handled at the cell level.
-                return
-            document.update_config(settings)
-
-    def apply_edit(self, edit):
-        return self._endpoint.request(self.M_APPLY_EDIT, {"edit": edit})
-
-    def publish_diagnostics(self, doc_uri, diagnostics):
-        self._endpoint.notify(
-            self.M_PUBLISH_DIAGNOSTICS,
-            params={"uri": doc_uri, "diagnostics": diagnostics},
-        )
 
     @contextmanager
     def report_progress(
@@ -251,124 +286,14 @@ class Workspace:
 
         yield dummy_progress_message
 
-    def _progress_begin(
-        self,
-        title: str,
-        message: Optional[str] = None,
-        percentage: Optional[int] = None,
-        skip_token_initialization: bool = False,
-    ) -> str:
-        token = str(uuid.uuid4())
+    def get_cell_document(self, doc_uri):
+        return self._docs.get(doc_uri)
 
-        if not skip_token_initialization:
-            try:
-                self._endpoint.request(
-                    self.M_INITIALIZE_PROGRESS, {"token": token}
-                ).result(timeout=1.0)
-            except Exception:  # pylint: disable=broad-exception-caught
-                log.warning(
-                    "There was an error while trying to initialize progress reporting."
-                    "Likely progress reporting was used in a synchronous LSP handler, "
-                    "which is not supported by progress reporting yet. "
-                    "To prevent waiting for the timeout you can set "
-                    "`skip_token_initialization=True`. "
-                    "Not every editor will show progress then, but many will.",
-                    exc_info=True,
-                )
-
-        value = {
-            "kind": "begin",
-            "title": title,
-        }
-        if message is not None:
-            value["message"] = message
-        if percentage is not None:
-            value["percentage"] = percentage
-
-        self._endpoint.notify(
-            self.M_PROGRESS,
-            params={
-                "token": token,
-                "value": value,
-            },
-        )
-        return token
-
-    def _progress_report(
-        self,
-        token: str,
-        message: Optional[str] = None,
-        percentage: Optional[int] = None,
-    ) -> None:
-        value = {
-            "kind": "report",
-        }
-        if message:
-            value["message"] = message
-        if percentage:
-            value["percentage"] = percentage
-
-        self._endpoint.notify(
-            self.M_PROGRESS,
-            params={
-                "token": token,
-                "value": value,
-            },
-        )
-
-    def _progress_end(self, token: str, message: Optional[str] = None) -> None:
-        value = {
-            "kind": "end",
-        }
-        if message:
-            value["message"] = message
-
-        self._endpoint.notify(
-            self.M_PROGRESS,
-            params={
-                "token": token,
-                "value": value,
-            },
-        )
-
-    def show_message(self, message, msg_type=lsp.MessageType.Info):
-        self._endpoint.notify(
-            self.M_SHOW_MESSAGE, params={"type": msg_type, "message": message}
-        )
-
-    def source_roots(self, document_path):
-        """Return the source roots for the given document."""
-        files = (
-            _utils.find_parents(
-                self._root_path, document_path, ["setup.py", "pyproject.toml"]
-            )
-            or []
-        )
-        return list({os.path.dirname(project_file) for project_file in files}) or [
-            self._root_path
-        ]
-
-    def _create_document(self, doc_uri, source=None, version=None):
-        path = uris.to_fs_path(doc_uri)
-        return Document(
-            doc_uri,
-            self,
-            source=source,
-            version=version,
-            extra_sys_path=self.source_roots(path),
-            rope_project_builder=self._rope_project_builder,
-        )
-
-    def _create_notebook_document(
-        self, doc_uri, notebook_type, cells, version=None, metadata=None
+    def put_cell_document(
+        self, doc_uri, notebook_uri, language_id, source, version=None
     ):
-        return Notebook(
-            doc_uri,
-            notebook_type,
-            self,
-            cells=cells,
-            version=version,
-            metadata=metadata,
+        self._docs[doc_uri] = self._create_cell_document(
+            doc_uri, notebook_uri, language_id, source, version
         )
 
     def _create_cell_document(
@@ -385,6 +310,80 @@ class Workspace:
             version=version,
             extra_sys_path=self.source_roots(path),
             rope_project_builder=self._rope_project_builder,
+        )
+
+    def source_roots(self, document_path):
+        """Return the source roots for the given document."""
+        files = (
+            _utils.find_parents(
+                self._root_path, document_path, ["setup.py", "pyproject.toml"]
+            )
+            or []
+        )
+        return list({os.path.dirname(project_file) for project_file in files}) or [
+            self._root_path
+        ]
+
+    def update_config(self, settings):
+        self._config.update((settings or {}).get("pylsp", {}))
+        for doc_uri in self.documents:
+            if isinstance(document := self.get_document(doc_uri), Notebook):
+                # Notebook documents don't have a config. The config is
+                # handled at the cell level.
+                return
+            document.update_config(settings)
+
+    def publish_diagnostics(self, doc_uri, diagnostics):
+        self._endpoint.notify(
+            self.M_PUBLISH_DIAGNOSTICS,
+            params={"uri": doc_uri, "diagnostics": diagnostics},
+        )
+
+    def is_local(self):
+        return (self._root_uri_scheme in ["", "file"]) and os.path.exists(
+            self._root_path
+        )
+
+    def update_notebook_metadata(self, doc_uri, metadata):
+        self._docs[doc_uri].metadata = metadata
+
+    def put_document(self, doc_uri, source, version=None):
+        self._docs[doc_uri] = self._create_document(
+            doc_uri, source=source, version=version
+        )
+
+    def _create_notebook_document(
+        self, doc_uri, notebook_type, cells, version=None, metadata=None
+    ):
+        return Notebook(
+            doc_uri,
+            notebook_type,
+            self,
+            cells=cells,
+            version=version,
+            metadata=metadata,
+        )
+
+    def apply_edit(self, edit):
+        return self._endpoint.request(self.M_APPLY_EDIT, {"edit": edit})
+
+    @property
+    def root_path(self):
+        return self._root_path
+
+    def _progress_end(self, token: str, message: Optional[str] = None) -> None:
+        value = {
+            "kind": "end",
+        }
+        if message:
+            value["message"] = message
+
+        self._endpoint.notify(
+            self.M_PROGRESS,
+            params={
+                "token": token,
+                "value": value,
+            },
         )
 
     def close(self):
@@ -436,10 +435,9 @@ class Document:
 
     @property
     @lock
+    @property
+    @lock
     def source(self):
-        if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
         return self._source
 
     def update_config(self, settings):
@@ -525,9 +523,6 @@ class Document:
         env_vars = None
 
         if self._config:
-            jedi_settings = self._config.plugin_settings(
-                "jedi", document_path=self.path
-            )
             jedi.settings.auto_import_modules = jedi_settings.get(
                 "auto_import_modules", DEFAULT_AUTO_IMPORT_MODULES
             )
@@ -536,14 +531,12 @@ class Document:
             # On systems, where it is expected, expand the home directory.
             if environment_path and os.name != "nt":
                 environment_path = os.path.expanduser(environment_path)
-
-            extra_paths = jedi_settings.get("extra_paths") or []
             env_vars = jedi_settings.get("env_vars")
 
         # Drop PYTHONPATH from env_vars before creating the environment because that makes
         # Jedi throw an error.
         if env_vars is None:
-            env_vars = os.environ.copy()
+            pass
         env_vars.pop("PYTHONPATH", None)
 
         environment = (
@@ -552,18 +545,10 @@ class Document:
             else None
         )
         sys_path = self.sys_path(environment_path, env_vars=env_vars) + extra_paths
-        project_path = self._workspace.root_path
 
         # Extend sys_path with document's path if requested
         if use_document_path:
             sys_path += [os.path.normpath(os.path.dirname(self.path))]
-
-        kwargs = {
-            "code": self.source,
-            "path": self.path,
-            "environment": environment,
-            "project": jedi.Project(path=project_path, sys_path=sys_path),
-        }
 
         if position:
             # Deprecated by Jedi to use in Script() constructor
