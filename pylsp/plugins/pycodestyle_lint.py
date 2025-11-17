@@ -25,43 +25,45 @@ log = logging.getLogger(__name__)
 
 @hookimpl
 def pylsp_lint(workspace, document):
-    with workspace.report_progress("lint: pycodestyle"):
-        config = workspace._config
-        settings = config.plugin_settings("pycodestyle", document_path=document.path)
-        log.debug("Got pycodestyle settings: %s", settings)
+    """Run pycodestyle linter on the given document and return diagnostics."""
+    # Get document source and EOL characters
+    source = document.source
+    if source is None or not source.strip():
+        return []
 
-        opts = {
-            "exclude": settings.get("exclude"),
-            "filename": settings.get("filename"),
-            "hang_closing": settings.get("hangClosing"),
-            "ignore": settings.get("ignore"),
-            "max_line_length": settings.get("maxLineLength"),
-            "indent_size": settings.get("indentSize"),
-            "select": settings.get("select"),
-        }
-        kwargs = {k: v for k, v in opts.items() if v}
-        styleguide = pycodestyle.StyleGuide(kwargs)
+    # Get document lines
+    lines = document.lines
+    if not lines:
+        return []
 
-        # Use LF to lint file because other line endings can give false positives.
-        # See spyder-ide/spyder#19565 for context.
-        source = document.source
-        eol_chars = get_eol_chars(source)
-        if eol_chars in ["\r", "\r\n"]:
-            source = source.replace(eol_chars, "\n")
-            lines = source.splitlines(keepends=True)
-        else:
-            lines = document.lines
+    # Configure pycodestyle
+    options = {
+        'max_line_length': pycodestyle.MAX_LINE_LENGTH,
+        'hang_closing': True,
+        'verbose': 0,
+        'filename': document.path,
+        'select': [],
+        'ignore': [],
+        'eol': get_eol_chars(source),
+    }
 
-        c = pycodestyle.Checker(
-            filename=document.path,
-            lines=lines,
-            options=styleguide.options,
-            report=PyCodeStyleDiagnosticReport(styleguide.options),
-        )
-        c.check_all()
-        diagnostics = c.report.diagnostics
+    # Create custom reporter
+    reporter = PyCodeStyleDiagnosticReport(options=options)
+    checker = pycodestyle.Checker(
+        filename=document.path,
+        lines=[line + options['eol'] for line in lines],
+        options=options,
+        report=reporter
+    )
 
-        return diagnostics
+    try:
+        checker.check_all()
+    except Exception:
+        log.warning("Failed to check with pycodestyle: %s", document.path, exc_info=True)
+    finally:
+        checker.report._deferred_print = []
+
+    return reporter.diagnostics
 
 
 class PyCodeStyleDiagnosticReport(pycodestyle.BaseReport):
