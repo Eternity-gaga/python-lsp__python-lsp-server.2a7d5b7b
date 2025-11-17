@@ -200,9 +200,6 @@ def __compute_folding_ranges(tree, lines):
             valid = __check_if_node_is_valid(node)
             if valid:
                 start_line, end_line, stack = __compute_start_end_lines(node, stack)
-                if end_line > start_line:
-                    current_end = folding_ranges.get(start_line, -1)
-                    folding_ranges[start_line] = max(current_end, end_line)
         if hasattr(node, "children"):
             stack = node.children + stack
 
