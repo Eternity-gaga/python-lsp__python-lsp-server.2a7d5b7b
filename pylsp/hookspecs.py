@@ -86,6 +86,7 @@ def pylsp_format_document(config, workspace, document, options):
 
 @hookspec(firstresult=True)
 def pylsp_format_range(config, workspace, document, range, options):
+    """TODO: Implement this function"""
     pass
 
 
