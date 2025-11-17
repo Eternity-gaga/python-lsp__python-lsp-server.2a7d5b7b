@@ -92,11 +92,15 @@ def start_tcp_lang_server(bind_addr, port, check_parent_process, handler_class):
 
 
 def start_io_lang_server(rfile, wfile, check_parent_process, handler_class):
+    """Start a language server using standard IO streams."""
     if not issubclass(handler_class, PythonLSPServer):
         raise ValueError("Handler class must be an instance of PythonLSPServer")
-    log.info("Starting %s IO language server", handler_class.__name__)
-    server = handler_class(rfile, wfile, check_parent_process)
-    server.start()
+
+    # Create the handler instance with the given streams
+    handler = handler_class(rfile, wfile, check_parent_process=check_parent_process)
+    
+    # Start processing requests
+    handler.start()
 
 
 def start_ws_lang_server(port, check_parent_process, handler_class):
@@ -235,12 +239,8 @@ class PythonLSPServer(MethodDispatcher):
         self._shutdown = True
 
     def m_invalid_request_after_shutdown(self, **_kwargs):
-        return {
-            "error": {
-                "code": lsp.ErrorCodes.InvalidRequest,
-                "message": "Requests after shutdown are not valid",
-            }
-        }
+        """Handle invalid requests after server shutdown."""
+        log.warning("Received invalid request after shutdown, ignoring")
 
     def m_exit(self, **_kwargs):
         self._endpoint.shutdown()
@@ -444,10 +444,6 @@ class PythonLSPServer(MethodDispatcher):
         # Since we're debounced, the document may no longer be open
         workspace = self._match_uri_to_workspace(doc_uri)
         document_object = workspace.documents.get(doc_uri, None)
-        if isinstance(document_object, Document):
-            self._lint_text_document(doc_uri, workspace, is_saved=is_saved)
-        elif isinstance(document_object, Notebook):
-            self._lint_notebook_document(document_object, workspace)
 
     def _lint_text_document(self, doc_uri, workspace, is_saved):
         workspace.publish_diagnostics(
@@ -555,14 +551,6 @@ class PythonLSPServer(MethodDispatcher):
             version=notebookDocument.get("version"),
             metadata=notebookDocument.get("metadata"),
         )
-        for cell in cellTextDocuments or []:
-            workspace.put_cell_document(
-                cell["uri"],
-                notebookDocument["uri"],
-                cell["languageId"],
-                cell["text"],
-                version=cell.get("version"),
-            )
         self.lint(notebookDocument["uri"], is_saved=True)
 
     def m_notebook_document__did_close(
