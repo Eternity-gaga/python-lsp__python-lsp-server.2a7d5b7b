@@ -787,11 +787,6 @@ class PythonLSPServer(MethodDispatcher):
         added = event.get("added", [])
         removed = event.get("removed", [])
 
-        for removed_info in removed:
-            if "uri" in removed_info:
-                removed_uri = removed_info["uri"]
-                self.workspaces.pop(removed_uri, None)
-
         for added_info in added:
             if "uri" in added_info:
                 added_uri = added_info["uri"]
