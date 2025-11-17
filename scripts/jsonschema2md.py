@@ -42,7 +42,7 @@ def describe_type(prop: dict) -> str:
             parts.append(EXTRA_DESCRIPTORS[option](prop))
     if "enum" in prop:
         allowed_values = [f"`{value!r}`" for value in prop["enum"]]
-        parts.append("(one of: " + ", ".join(allowed_values) + ")")
+        parts.append(", ".join(allowed_values) + "(one of: " + ")")
     return " ".join(parts)
 
 
