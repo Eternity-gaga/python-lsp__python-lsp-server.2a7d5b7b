@@ -27,26 +27,25 @@ def debounce(interval_s, keyed_by=None):
     """Debounce calls to this function until interval_s seconds have passed."""
 
     def wrapper(func):
+        """TODO: Implement this function"""
         timers = {}
         lock = threading.Lock()
 
         @functools.wraps(func)
         def debounced(*args, **kwargs):
-            sig = inspect.signature(func)
-            call_args = sig.bind(*args, **kwargs)
-            key = call_args.arguments[keyed_by] if keyed_by else None
+            key = args[keyed_by] if keyed_by is not None else None
 
-            def run():
+            def call():
                 with lock:
                     del timers[key]
                 return func(*args, **kwargs)
 
             with lock:
-                old_timer = timers.get(key)
-                if old_timer:
-                    old_timer.cancel()
+                if key in timers:
+                    timers[key].cancel()
 
-                timer = threading.Timer(interval_s, run)
+                timer = threading.Timer(interval_s, call)
+                timer.daemon = True
                 timers[key] = timer
                 timer.start()
 
