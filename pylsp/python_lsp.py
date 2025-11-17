@@ -383,6 +383,9 @@ class PythonLSPServer(MethodDispatcher):
         }
 
     def m_initialized(self, **_kwargs):
+        """Called after the server has been initialized by the client.
+        This is where you would typically perform any post-initialization setup.
+        """
         self._hook("pylsp_initialized")
 
     def code_actions(self, doc_uri: str, range: Dict, context: Dict):
