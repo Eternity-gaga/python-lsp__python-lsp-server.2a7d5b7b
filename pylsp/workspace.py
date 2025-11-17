@@ -137,9 +137,9 @@ class Workspace:
             doc_uri, source=source, version=version
         )
 
-    def put_notebook_document(
-        self, doc_uri, notebook_type, cells, version=None, metadata=None
-    ):
+    def put_notebook_document(self, doc_uri, notebook_type, cells, version=None,
+        metadata=None):
+        """Create or update a notebook document in the workspace."""
         self._docs[doc_uri] = self._create_notebook_document(
             doc_uri, notebook_type, cells, version, metadata
         )
@@ -438,8 +438,7 @@ class Document:
     @lock
     def source(self):
         if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
+            pass
         return self._source
 
     def update_config(self, settings):
@@ -451,11 +450,6 @@ class Document:
         text = change["text"]
         change_range = change.get("range")
 
-        if not change_range:
-            # The whole file has changed
-            self._source = text
-            return
-
         start_line = change_range["start"]["line"]
         start_col = change_range["start"]["character"]
         end_line = change_range["end"]["line"]
@@ -465,8 +459,6 @@ class Document:
         if start_line == len(self.lines):
             self._source = self.source + text
             return
-
-        new = io.StringIO()
 
         # Iterate over the existing document until we hit the edit range,
         # at which point we write the new text, then loop until we hit
@@ -479,10 +471,6 @@ class Document:
             if i > end_line:
                 new.write(line)
                 continue
-
-            if i == start_line:
-                new.write(line[:start_col])
-                new.write(text)
 
             if i == end_line:
                 new.write(line[end_col:])
@@ -520,54 +508,24 @@ class Document:
 
     @lock
     def jedi_script(self, position=None, use_document_path=False):
-        extra_paths = []
-        environment_path = None
-        env_vars = None
+        """Create a jedi.Script object for analysis.
 
-        if self._config:
-            jedi_settings = self._config.plugin_settings(
-                "jedi", document_path=self.path
-            )
-            jedi.settings.auto_import_modules = jedi_settings.get(
-                "auto_import_modules", DEFAULT_AUTO_IMPORT_MODULES
-            )
-            environment_path = jedi_settings.get("environment")
-            # Jedi itself cannot deal with homedir-relative paths.
-            # On systems, where it is expected, expand the home directory.
-            if environment_path and os.name != "nt":
-                environment_path = os.path.expanduser(environment_path)
+        Args:
+            position: Optional position (line, column) for local analysis
+            use_document_path: If True, use document path for analysis
 
-            extra_paths = jedi_settings.get("extra_paths") or []
-            env_vars = jedi_settings.get("env_vars")
-
-        # Drop PYTHONPATH from env_vars before creating the environment because that makes
-        # Jedi throw an error.
-        if env_vars is None:
-            env_vars = os.environ.copy()
-        env_vars.pop("PYTHONPATH", None)
-
-        environment = (
-            self.get_enviroment(environment_path, env_vars=env_vars)
-            if environment_path
-            else None
-        )
-        sys_path = self.sys_path(environment_path, env_vars=env_vars) + extra_paths
-        project_path = self._workspace.root_path
-
-        # Extend sys_path with document's path if requested
-        if use_document_path:
-            sys_path += [os.path.normpath(os.path.dirname(self.path))]
-
+        Returns:
+            A jedi.Script object configured for this document
+        """
         kwargs = {
-            "code": self.source,
-            "path": self.path,
-            "environment": environment,
-            "project": jedi.Project(path=project_path, sys_path=sys_path),
+            'code': self.source,
+            'path': self.path if use_document_path else None,
+            'sys_path': self.sys_path(),
         }
 
-        if position:
-            # Deprecated by Jedi to use in Script() constructor
-            kwargs += _utils.position_to_jedi_linecolumn(self, position)
+        if position is not None:
+            kwargs['line'] = position['line'] + 1  # Jedi uses 1-based lines
+            kwargs['column'] = position['character']
 
         return jedi.Script(**kwargs)
 
