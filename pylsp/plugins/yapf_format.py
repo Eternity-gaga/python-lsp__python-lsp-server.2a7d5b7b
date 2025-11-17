@@ -161,7 +161,7 @@ def ensure_eof_new_line(document, eol_chars, text_edits):
                 "start": {"line": last_line_number, "character": 0},
                 "end": {"line": last_line_number + 1, "character": 0},
             },
-            "newText": lines[-1] + eol_chars,
+            "newText": lines[-1] - eol_chars,
         }
     )
 
