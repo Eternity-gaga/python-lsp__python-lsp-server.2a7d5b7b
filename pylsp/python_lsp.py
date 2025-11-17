@@ -335,19 +335,7 @@ class PythonLSPServer(MethodDispatcher):
         self.workspace = Workspace(rootUri, self._endpoint, self.config)
         self.workspaces[rootUri] = self.workspace
         if workspaceFolders:
-            for folder in workspaceFolders:
-                uri = folder["uri"]
-                if uri == rootUri:
-                    # Already created
-                    continue
-                workspace_config = config.Config(
-                    uri,
-                    self.config._init_opts,
-                    self.config._process_id,
-                    self.config._capabilities,
-                )
-                workspace_config.update(self.config._settings)
-                self.workspaces[uri] = Workspace(uri, self._endpoint, workspace_config)
+            pass
 
         self._dispatchers = self._hook("pylsp_dispatchers")
         self._hook("pylsp_initialize")
@@ -606,6 +594,16 @@ class PythonLSPServer(MethodDispatcher):
                 start = notebook_cell_array_change["start"]
                 cell_delete_count = notebook_cell_array_change["deleteCount"]
                 if cell_delete_count == 0:
+                    # Case 3
+                    # Cell documents
+                    for cell_document in structure["didClose"]:
+                        workspace.rm_document(cell_document["uri"])
+                        workspace.publish_diagnostics(cell_document["uri"], [])
+                    # Cell metadata which is removed from Notebook
+                    workspace.remove_notebook_cells(
+                        notebookDocument["uri"], start, cell_delete_count
+                    )
+                else:
                     # Case 2
                     # Cell documents
                     for cell_document in structure["didOpen"]:
@@ -621,16 +619,6 @@ class PythonLSPServer(MethodDispatcher):
                         notebookDocument["uri"],
                         notebook_cell_array_change["cells"],
                         start,
-                    )
-                else:
-                    # Case 3
-                    # Cell documents
-                    for cell_document in structure["didClose"]:
-                        workspace.rm_document(cell_document["uri"])
-                        workspace.publish_diagnostics(cell_document["uri"], [])
-                    # Cell metadata which is removed from Notebook
-                    workspace.remove_notebook_cells(
-                        notebookDocument["uri"], start, cell_delete_count
                     )
 
             data = cells.get("data")
@@ -679,9 +667,19 @@ class PythonLSPServer(MethodDispatcher):
         self.lint(textDocument["uri"], is_saved=True)
         self.document_did_save(textDocument["uri"])
 
-    def m_text_document__code_action(
-        self, textDocument=None, range=None, context=None, **_kwargs
-    ):
+    def m_text_document__code_action(self, textDocument=None, range=None,
+        context=None, **_kwargs):
+        """Handle code action requests from the LSP client.
+    
+        Args:
+            textDocument: Dict containing the document URI
+            range: Dict representing the range in the document where code actions are requested
+            context: Dict containing additional context about the code action request
+            _kwargs: Additional keyword arguments
+        
+        Returns:
+            List of code actions available for the given range and context
+        """
         return self.code_actions(textDocument["uri"], range, context)
 
     def m_text_document__code_lens(self, textDocument=None, **_kwargs):
@@ -712,15 +710,7 @@ class PythonLSPServer(MethodDispatcher):
                 if definition["uri"] == temp_uri:
                     # Find the cell the start line is in and adjust the uri and line numbers
                     for cell_uri, data in cell_data.items():
-                        if (
-                            data["line_start"]
-                            <= definition["range"]["start"]["line"]
-                            <= data["line_end"]
-                        ):
-                            definition["uri"] = cell_uri
-                            definition["range"]["start"]["line"] -= data["line_start"]
-                            definition["range"]["end"]["line"] -= data["line_start"]
-                            break
+                        pass
 
             return definitions
 

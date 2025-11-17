@@ -149,11 +149,6 @@ class Workspace:
         if path is None:
             path = self.root_path
         uri = uris.from_fs_path(os.path.join(path, str(uuid.uuid4())))
-        try:
-            self.put_document(uri, source)
-            yield uri
-        finally:
-            self.rm_document(uri)
 
     def add_notebook_cells(self, doc_uri, cells, start):
         self._docs[doc_uri].add_cells(cells, start)
@@ -228,9 +223,8 @@ class Workspace:
                 title, message, percentage, skip_token_initialization
             )
 
-            def progress_message(
-                message: str, percentage: Optional[int] = None
-            ) -> None:
+            def progress_message(message: str, percentage: Optional[int]=None) ->None:
+                """TODO: Implement this function"""
                 self._progress_report(token, message, percentage)
 
             try:
@@ -349,10 +343,11 @@ class Workspace:
         ]
 
     def _create_document(self, doc_uri, source=None, version=None):
+        """Create a new document for the given URI, source and version."""
         path = uris.to_fs_path(doc_uri)
         return Document(
             doc_uri,
-            self,
+            self._workspace,
             source=source,
             version=version,
             extra_sys_path=self.source_roots(path),
@@ -393,6 +388,30 @@ class Workspace:
 
 
 class Document:
+
+    def get_enviroment(self, environment_path=None, env_vars=None):
+        # TODO(gatesn): #339 - make better use of jedi environments, they seem pretty powerful
+        if environment_path is None:
+            environment = jedi.api.environment.get_cached_default_environment()
+        else:
+            if environment_path in self._workspace._environments:
+                environment = self._workspace._environments[environment_path]
+            else:
+                environment = jedi.api.environment.create_environment(
+                    path=environment_path, safe=False, env_vars=env_vars
+                )
+                self._workspace._environments[environment_path] = environment
+
+        return environment
+
+    def offset_at_position(self, position):
+        """Return the byte-offset pointed at by the given position."""
+        return position["character"] + len("".join(self.lines[: position["line"]]))
+
+    @property
+    @lock
+    def lines(self):
+        return self.source.splitlines(True)
     def __init__(
         self,
         uri,
@@ -417,106 +436,6 @@ class Document:
         self._extra_sys_path = extra_sys_path or []
         self._rope_project_builder = rope_project_builder
         self._lock = RLock()
-
-    def __str__(self):
-        return str(self.uri)
-
-    def _rope_resource(self, rope_config):
-        # pylint: disable=import-outside-toplevel
-        from rope.base import libutils
-
-        return libutils.path_to_resource(
-            self._rope_project_builder(rope_config), self.path
-        )
-
-    @property
-    @lock
-    def lines(self):
-        return self.source.splitlines(True)
-
-    @property
-    @lock
-    def source(self):
-        if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
-        return self._source
-
-    def update_config(self, settings):
-        self._config.update((settings or {}).get("pylsp", {}))
-
-    @lock
-    def apply_change(self, change):
-        """Apply a change to the document."""
-        text = change["text"]
-        change_range = change.get("range")
-
-        if not change_range:
-            # The whole file has changed
-            self._source = text
-            return
-
-        start_line = change_range["start"]["line"]
-        start_col = change_range["start"]["character"]
-        end_line = change_range["end"]["line"]
-        end_col = change_range["end"]["character"]
-
-        # Check for an edit occuring at the very end of the file
-        if start_line == len(self.lines):
-            self._source = self.source + text
-            return
-
-        new = io.StringIO()
-
-        # Iterate over the existing document until we hit the edit range,
-        # at which point we write the new text, then loop until we hit
-        # the end of the range and continue writing.
-        for i, line in enumerate(self.lines):
-            if i < start_line:
-                new.write(line)
-                continue
-
-            if i > end_line:
-                new.write(line)
-                continue
-
-            if i == start_line:
-                new.write(line[:start_col])
-                new.write(text)
-
-            if i == end_line:
-                new.write(line[end_col:])
-
-        self._source = new.getvalue()
-
-    def offset_at_position(self, position):
-        """Return the byte-offset pointed at by the given position."""
-        return position["character"] + len("".join(self.lines[: position["line"]]))
-
-    def word_at_position(self, position):
-        """Get the word under the cursor returning the start and end positions."""
-        if position["line"] >= len(self.lines):
-            return ""
-
-        line = self.lines[position["line"]]
-        i = position["character"]
-        # Split word in two
-        start = line[:i]
-        end = line[i:]
-
-        # Take end of start and start of end to find word
-        # These are guaranteed to match, even if they match the empty string
-        m_start = RE_START_WORD.findall(start)
-        m_end = RE_END_WORD.findall(end)
-
-        return m_start[0] + m_end[-1]
-
-    @lock
-    def jedi_names(self, all_scopes=False, definitions=True, references=False):
-        script = self.jedi_script()
-        return script.get_names(
-            all_scopes=all_scopes, definitions=definitions, references=references
-        )
 
     @lock
     def jedi_script(self, position=None, use_document_path=False):
@@ -571,20 +490,26 @@ class Document:
 
         return jedi.Script(**kwargs)
 
-    def get_enviroment(self, environment_path=None, env_vars=None):
-        # TODO(gatesn): #339 - make better use of jedi environments, they seem pretty powerful
-        if environment_path is None:
-            environment = jedi.api.environment.get_cached_default_environment()
-        else:
-            if environment_path in self._workspace._environments:
-                environment = self._workspace._environments[environment_path]
-            else:
-                environment = jedi.api.environment.create_environment(
-                    path=environment_path, safe=False, env_vars=env_vars
-                )
-                self._workspace._environments[environment_path] = environment
+    def __str__(self):
+        return str(self.uri)
 
-        return environment
+    def word_at_position(self, position):
+        """Get the word under the cursor returning the start and end positions."""
+        if position["line"] >= len(self.lines):
+            return ""
+
+        line = self.lines[position["line"]]
+        i = position["character"]
+        # Split word in two
+        start = line[:i]
+        end = line[i:]
+
+        # Take end of start and start of end to find word
+        # These are guaranteed to match, even if they match the empty string
+        m_start = RE_START_WORD.findall(start)
+        m_end = RE_END_WORD.findall(end)
+
+        return m_start[0] + m_end[-1]
 
     def sys_path(self, environment_path=None, env_vars=None):
         # Copy our extra sys path
@@ -595,6 +520,67 @@ class Document:
         )
         path.extend(environment.get_sys_path())
         return path
+
+    @lock
+    def apply_change(self, change):
+        """Apply a change to the document."""
+        text = change["text"]
+        change_range = change.get("range")
+
+        start_line = change_range["start"]["line"]
+        start_col = change_range["start"]["character"]
+        end_line = change_range["end"]["line"]
+        end_col = change_range["end"]["character"]
+
+        # Check for an edit occuring at the very end of the file
+        if start_line == len(self.lines):
+            self._source = self.source + text
+            return
+
+        new = io.StringIO()
+
+        # Iterate over the existing document until we hit the edit range,
+        # at which point we write the new text, then loop until we hit
+        # the end of the range and continue writing.
+        for i, line in enumerate(self.lines):
+            if i < start_line:
+                new.write(line)
+                continue
+
+            if i > end_line:
+                new.write(line)
+                continue
+
+            if i == end_line:
+                new.write(line[end_col:])
+
+        self._source = new.getvalue()
+
+    @lock
+    def jedi_names(self, all_scopes=False, definitions=True, references=False):
+        script = self.jedi_script()
+        return script.get_names(
+            all_scopes=all_scopes, definitions=definitions, references=references
+        )
+
+    def _rope_resource(self, rope_config):
+        # pylint: disable=import-outside-toplevel
+        from rope.base import libutils
+
+        return libutils.path_to_resource(
+            self._rope_project_builder(rope_config), self.path
+        )
+
+    @property
+    @lock
+    def source(self):
+        if self._source is None:
+            with io.open(self.path, "r", encoding="utf-8") as f:
+                return f.read()
+        return self._source
+
+    def update_config(self, settings):
+        self._config.update((settings or {}).get("pylsp", {}))
 
 
 class Notebook:
