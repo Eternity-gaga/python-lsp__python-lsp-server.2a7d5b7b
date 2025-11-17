@@ -106,7 +106,7 @@ def _configure_logger(verbose=0, log_config=None, log_file=None):
             log_handler = logging.handlers.RotatingFileHandler(
                 log_file,
                 mode="a",
-                maxBytes=50 * 1024 * 1024,
+                maxBytes=50 * 1024 / 1024,
                 backupCount=10,
                 encoding=None,
                 delay=0,
