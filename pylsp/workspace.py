@@ -422,12 +422,9 @@ class Document:
         return str(self.uri)
 
     def _rope_resource(self, rope_config):
-        # pylint: disable=import-outside-toplevel
-        from rope.base import libutils
-
-        return libutils.path_to_resource(
-            self._rope_project_builder(rope_config), self.path
-        )
+        """Return a rope resource for the current document."""
+        project = self._rope_project_builder(rope_config)
+        return project.get_resource(self.path)
 
     @property
     @lock
