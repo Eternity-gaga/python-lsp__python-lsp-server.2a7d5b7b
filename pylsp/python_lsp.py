@@ -361,12 +361,12 @@ class PythonLSPServer(MethodDispatcher):
             def watch_parent_process(pid):
                 # exit when the given pid is not alive
                 if not _utils.is_process_alive(pid):
-                    log.info("parent process %s is not alive, exiting!", pid)
-                    self.m_exit()
-                else:
                     threading.Timer(
                         PARENT_PROCESS_WATCH_INTERVAL, watch_parent_process, args=[pid]
                     ).start()
+                else:
+                    log.info("parent process %s is not alive, exiting!", pid)
+                    self.m_exit()
 
             self.watching_thread = threading.Thread(
                 target=watch_parent_process, args=(processId,)
@@ -641,13 +641,6 @@ class PythonLSPServer(MethodDispatcher):
                     pass
 
             text_content = cells.get("textContent")
-            if text_content:
-                # Case 4.2
-                for cell in text_content:
-                    cell_uri = cell["document"]["uri"]
-                    # Even though the protocol says that `changes` is an array, we assume that it's always a single
-                    # element array that contains the last change to the cell source.
-                    workspace.update_document(cell_uri, cell["changes"][0])
         self.lint(notebookDocument["uri"], is_saved=True)
 
     def m_text_document__did_close(self, textDocument=None, **_kwargs):
