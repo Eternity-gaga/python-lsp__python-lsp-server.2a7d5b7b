@@ -45,34 +45,29 @@ def pylsp_settings() -> Dict[str, Dict[str, Dict[str, Any]]]:
 
 
 # pylint: disable=too-many-return-statements
-def _should_insert(expr: tree.BaseNode, word_node: tree.Leaf) -> bool:
+def _should_insert(expr: tree.BaseNode, word_node: tree.Leaf) ->bool:
     """
     Check if we should insert the word_node on the given expr.
 
     Works for both correct and incorrect code. This is because the
     user is often working on the code as they write it.
     """
-    if not word_node:
-        return False
-    if len(expr.children) == 0:
+    if not expr.children:
         return True
+        
     first_child = expr.children[0]
-    if isinstance(first_child, tree.EndMarker):
-        if "#" in first_child.prefix:
-            return False  # Check for single line comment
-    if first_child == word_node:
-        return True  # If the word is the first word then its fine
-    if len(expr.children) > 1:
-        if any(
-            node.type == "operator" and "." in node.value or node.type == "trailer"
-            for node in expr.children
-        ):
-            return False  # Check if we're on a method of a function
-    if isinstance(first_child, (tree.PythonErrorNode, tree.PythonNode)):
-        # The tree will often include error nodes like this to indicate errors
-        # we want to ignore errors since the code is being written
-        return _should_insert(first_child, word_node)
-    return _handle_first_child(first_child, expr, word_node)
+    if not _handle_first_child(first_child, expr, word_node):
+        return False
+        
+    # Check if the word is part of an assignment or expression
+    for node in expr.children:
+        if isinstance(node, tree.Operator) and node.value == "=":
+            # Check if word is on the right side of assignment
+            if word_node.start_pos > node.start_pos:
+                return True
+                
+    # Default case - suggest import if none of the exclusion cases match
+    return True
 
 
 def _handle_first_child(
