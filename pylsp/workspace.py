@@ -349,10 +349,11 @@ class Workspace:
         ]
 
     def _create_document(self, doc_uri, source=None, version=None):
+        """Create a new document for the given URI, source and version."""
         path = uris.to_fs_path(doc_uri)
         return Document(
             doc_uri,
-            self,
+            self._workspace,
             source=source,
             version=version,
             extra_sys_path=self.source_roots(path),
@@ -657,12 +658,6 @@ class Notebook:
             The cell uri to stop at. If None, all cells are considered.
         """
         names = set()
-        for cell in self.cells:
-            cell_uri = cell["document"]
-            cell_document = self.workspace.get_cell_document(cell_uri)
-            names.update(cell_document.jedi_names(all_scopes, definitions, references))
-            if cell_uri == up_to_cell_uri:
-                break
         return set(name.name for name in names)
 
 
