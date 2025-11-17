@@ -57,12 +57,17 @@ def start_tcp_lang_server(bind_addr, port, check_parent_process, handler_class):
         raise ValueError("Handler class must be an instance of PythonLSPServer")
 
     def shutdown_server(check_parent_process, *args):
-        # pylint: disable=unused-argument
-        if check_parent_process:
-            log.debug("Shutting down server")
-            # Shutdown call must be done on a thread, to prevent deadlocks
-            stop_thread = threading.Thread(target=server.shutdown)
-            stop_thread.start()
+        """Shutdown the language server.
+
+        Args:
+            check_parent_process: Whether to monitor parent process.
+            *args: Additional arguments containing the server instance.
+        """
+        if len(args) > 0 and hasattr(args[0], 'shutdown'):
+            server = args[0]
+            if check_parent_process and hasattr(server, 'watching_thread'):
+                server.watching_thread.cancel()
+            server.shutdown()
 
     # Construct a custom wrapper class around the user's handler_class
     wrapper_class = type(
@@ -544,25 +549,26 @@ class PythonLSPServer(MethodDispatcher):
     def m_completion_item__resolve(self, **completionItem):
         return self.completion_item_resolve(completionItem)
 
-    def m_notebook_document__did_open(
-        self, notebookDocument=None, cellTextDocuments=None, **_kwargs
-    ):
+    def m_notebook_document__did_open(self, notebookDocument=None,
+        cellTextDocuments=None, **_kwargs):
+        """Handle notebook document open event.
+    
+        Args:
+            notebookDocument: The notebook document that was opened
+            cellTextDocuments: List of cell text documents in the notebook
+        """
         workspace = self._match_uri_to_workspace(notebookDocument["uri"])
-        workspace.put_notebook_document(
-            notebookDocument["uri"],
-            notebookDocument["notebookType"],
-            cells=notebookDocument["cells"],
-            version=notebookDocument.get("version"),
-            metadata=notebookDocument.get("metadata"),
-        )
-        for cell in cellTextDocuments or []:
+        workspace.put_notebook_document(notebookDocument["uri"])
+    
+        for cell_document in cellTextDocuments or []:
             workspace.put_cell_document(
-                cell["uri"],
+                cell_document["uri"],
                 notebookDocument["uri"],
-                cell["languageId"],
-                cell["text"],
-                version=cell.get("version"),
+                cell_document["languageId"],
+                cell_document["text"],
+                cell_document.get("version")
             )
+    
         self.lint(notebookDocument["uri"], is_saved=True)
 
     def m_notebook_document__did_close(
@@ -692,18 +698,14 @@ class PythonLSPServer(MethodDispatcher):
 
     def _cell_document__definition(self, cellDocument, position=None, **_kwargs):
         workspace = self._match_uri_to_workspace(cellDocument.notebook_uri)
-        notebookDocument = workspace.get_maybe_document(cellDocument.notebook_uri)
         if notebookDocument is None:
             raise ValueError("Invalid notebook document")
 
         cell_data = notebookDocument.cell_data()
-
-        # Concatenate all cells to be a single temporary document
-        total_source = "\n".join(data["source"] for data in cell_data.values())
         with workspace.temp_document(total_source) as temp_uri:
             # update position to be the position in the temp document
             if position is not None:
-                position["line"] += cell_data[cellDocument.uri]["line_start"]
+                pass
 
             definitions = self.definitions(temp_uri, position)
 
@@ -717,7 +719,6 @@ class PythonLSPServer(MethodDispatcher):
                             <= definition["range"]["start"]["line"]
                             <= data["line_end"]
                         ):
-                            definition["uri"] = cell_uri
                             definition["range"]["start"]["line"] -= data["line_start"]
                             definition["range"]["end"]["line"] -= data["line_start"]
                             break
