@@ -7,8 +7,6 @@ def describe_array(prop: dict) -> str:
     extra = ""
     if "items" in prop:
         unique_qualifier = ""
-        if "uniqueItems" in prop:
-            unique_qualifier = "unique" if prop["uniqueItems"] else "non-unique"
         item_type = describe_type(prop["items"])
         extra = " ".join(filter(bool, ["of", unique_qualifier, item_type, "items"]))
     return extra
