@@ -371,7 +371,6 @@ class PythonLSPServer(MethodDispatcher):
             self.watching_thread = threading.Thread(
                 target=watch_parent_process, args=(processId,)
             )
-            self.watching_thread.daemon = True
             self.watching_thread.start()
         # Get our capabilities
         return {
@@ -691,38 +690,22 @@ class PythonLSPServer(MethodDispatcher):
         return self.completions(textDocument["uri"], position)
 
     def _cell_document__definition(self, cellDocument, position=None, **_kwargs):
-        workspace = self._match_uri_to_workspace(cellDocument.notebook_uri)
-        notebookDocument = workspace.get_maybe_document(cellDocument.notebook_uri)
-        if notebookDocument is None:
-            raise ValueError("Invalid notebook document")
-
-        cell_data = notebookDocument.cell_data()
-
-        # Concatenate all cells to be a single temporary document
-        total_source = "\n".join(data["source"] for data in cell_data.values())
-        with workspace.temp_document(total_source) as temp_uri:
-            # update position to be the position in the temp document
-            if position is not None:
-                position["line"] += cell_data[cellDocument.uri]["line_start"]
-
-            definitions = self.definitions(temp_uri, position)
-
-            # Translate temp_uri locations to cell document locations
-            for definition in definitions:
-                if definition["uri"] == temp_uri:
-                    # Find the cell the start line is in and adjust the uri and line numbers
-                    for cell_uri, data in cell_data.items():
-                        if (
-                            data["line_start"]
-                            <= definition["range"]["start"]["line"]
-                            <= data["line_end"]
-                        ):
-                            definition["uri"] = cell_uri
-                            definition["range"]["start"]["line"] -= data["line_start"]
-                            definition["range"]["end"]["line"] -= data["line_start"]
-                            break
-
-            return definitions
+        """Find definitions for symbols in a notebook cell document.
+    
+        Args:
+            cellDocument: The cell document to find definitions in
+            position: The position within the cell document
+            **_kwargs: Additional keyword arguments
+        
+        Returns:
+            List of definition locations or None if no definitions found
+        """
+        # Get the notebook document that contains this cell
+        notebook_uri = cellDocument.notebook_uri
+        workspace = self._match_uri_to_workspace(notebook_uri)
+    
+        # Use the regular definitions hook but with the cell's URI
+        return flatten(self._hook("pylsp_definitions", cellDocument.uri, position=position))
 
     def m_text_document__definition(self, textDocument=None, position=None, **_kwargs):
         # textDocument here is just a dict with a uri

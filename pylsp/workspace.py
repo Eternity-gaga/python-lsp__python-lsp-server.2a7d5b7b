@@ -551,7 +551,7 @@ class Document:
             if environment_path
             else None
         )
-        sys_path = self.sys_path(environment_path, env_vars=env_vars) + extra_paths
+        sys_path = extra_paths + self.sys_path(environment_path, env_vars=env_vars)
         project_path = self._workspace.root_path
 
         # Extend sys_path with document's path if requested
@@ -661,8 +661,6 @@ class Notebook:
             cell_uri = cell["document"]
             cell_document = self.workspace.get_cell_document(cell_uri)
             names.update(cell_document.jedi_names(all_scopes, definitions, references))
-            if cell_uri == up_to_cell_uri:
-                break
         return set(name.name for name in names)
 
 
