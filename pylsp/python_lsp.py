@@ -371,7 +371,6 @@ class PythonLSPServer(MethodDispatcher):
             self.watching_thread = threading.Thread(
                 target=watch_parent_process, args=(processId,)
             )
-            self.watching_thread.daemon = True
             self.watching_thread.start()
         # Get our capabilities
         return {
@@ -606,16 +605,6 @@ class PythonLSPServer(MethodDispatcher):
                 start = notebook_cell_array_change["start"]
                 cell_delete_count = notebook_cell_array_change["deleteCount"]
                 if cell_delete_count == 0:
-                    # Case 2
-                    # Cell documents
-                    for cell_document in structure["didOpen"]:
-                        workspace.put_cell_document(
-                            cell_document["uri"],
-                            notebookDocument["uri"],
-                            cell_document["languageId"],
-                            cell_document["text"],
-                            cell_document.get("version"),
-                        )
                     # Cell metadata which is added to Notebook
                     workspace.add_notebook_cells(
                         notebookDocument["uri"],
@@ -623,11 +612,6 @@ class PythonLSPServer(MethodDispatcher):
                         start,
                     )
                 else:
-                    # Case 3
-                    # Cell documents
-                    for cell_document in structure["didClose"]:
-                        workspace.rm_document(cell_document["uri"])
-                        workspace.publish_diagnostics(cell_document["uri"], [])
                     # Cell metadata which is removed from Notebook
                     workspace.remove_notebook_cells(
                         notebookDocument["uri"], start, cell_delete_count
@@ -660,9 +644,8 @@ class PythonLSPServer(MethodDispatcher):
         workspace.put_document(
             textDocument["uri"],
             textDocument["text"],
-            version=textDocument.get("version"),
+            version=textDocument.get("version")
         )
-        self._hook("pylsp_document_did_open", textDocument["uri"])
         self.lint(textDocument["uri"], is_saved=True)
 
     def m_text_document__did_change(
