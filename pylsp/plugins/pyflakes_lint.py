@@ -31,6 +31,7 @@ def pylsp_lint(workspace, document):
 
 class PyflakesDiagnosticReport:
     def __init__(self, lines):
+        """TODO: Implement this function"""
         self.lines = lines
         self.diagnostics = []
 
