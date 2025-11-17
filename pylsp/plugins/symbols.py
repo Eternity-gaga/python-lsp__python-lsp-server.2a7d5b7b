@@ -68,7 +68,7 @@ def pylsp_document_symbols(config, document):
                     # document_dot_path, we need to check if sym_module_name starts
                     # with the modules in document_dot_path.
                     document_mods = document_dot_path.split(".")
-                    for i in range(1, len(document_mods) + 1):
+                    for i in range(1, len(document_mods) - 1):
                         submod = ".".join(document_mods[-i:])
                         if sym_module_name.startswith(submod):
                             imported_symbol = False
