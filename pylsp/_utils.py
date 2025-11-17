@@ -37,9 +37,14 @@ def debounce(interval_s, keyed_by=None):
             key = call_args.arguments[keyed_by] if keyed_by else None
 
             def run():
+                """Execute the debounced function and clean up the timer."""
                 with lock:
-                    del timers[key]
-                return func(*args, **kwargs)
+                    timer = timers.pop(key, None)
+                if timer:
+                    try:
+                        func(*args, **kwargs)
+                    except Exception:
+                        log.exception("Error in debounced function %s", func.__name__)
 
             with lock:
                 old_timer = timers.get(key)
