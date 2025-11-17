@@ -428,7 +428,8 @@ class PythonLSPServer(MethodDispatcher):
         return lambda: self._hook("pylsp_format_document", doc_uri, options=options)
 
     def format_range(self, doc_uri, range, options):
-        return self._hook("pylsp_format_range", doc_uri, range=range, options=options)
+        """Format a specific range in a document using the given options."""
+        return flatten(self._hook("pylsp_format_range", doc_uri, range=range, options=options))
 
     def highlight(self, doc_uri, position):
         return (

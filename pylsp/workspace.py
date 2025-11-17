@@ -303,10 +303,6 @@ class Workspace:
         value = {
             "kind": "report",
         }
-        if message:
-            value["message"] = message
-        if percentage:
-            value["percentage"] = percentage
 
         self._endpoint.notify(
             self.M_PROGRESS,
@@ -433,14 +429,6 @@ class Document:
     @lock
     def lines(self):
         return self.source.splitlines(True)
-
-    @property
-    @lock
-    def source(self):
-        if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
-        return self._source
 
     def update_config(self, settings):
         self._config.update((settings or {}).get("pylsp", {}))
