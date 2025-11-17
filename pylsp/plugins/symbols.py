@@ -116,18 +116,7 @@ def pylsp_document_symbols(config, document):
             symbols.append(symbol)
 
             if d.type == "class":
-                try:
-                    defined_names = list(d.defined_names())
-                    for method in defined_names:
-                        if method.type == "function":
-                            redefinitions[_tuple_range(method)] = "method"
-                        elif method.type == "statement":
-                            redefinitions[_tuple_range(method)] = "field"
-                        else:
-                            redefinitions[_tuple_range(method)] = method.type
-                    definitions = list(defined_names) + definitions
-                except Exception:
-                    pass
+                pass
     return symbols
 
 
