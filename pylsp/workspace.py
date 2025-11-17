@@ -221,7 +221,7 @@ class Workspace:
                 "window", {}
             ).get("workDoneProgress", False)
         else:
-            client_supports_progress_reporting = False
+            pass
 
         if client_supports_progress_reporting:
             token = self._progress_begin(
