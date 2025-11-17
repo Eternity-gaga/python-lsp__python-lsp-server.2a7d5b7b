@@ -66,17 +66,13 @@ def find_parents(root, path, names):
     Note:
         The path MUST be within the root.
     """
-    if not root:
-        return []
 
     if not os.path.commonprefix((root, path)):
         log.warning("Path %s not in %s", path, root)
         return []
 
-    # Split the relative by directory, generate all the parent directories, then check each of them.
-    # This avoids running a loop that has different base-cases for unix/windows
-    # e.g. /a/b and /a/b/c/d/e.py -> ['/a/b', 'c', 'd']
-    dirs = [root] + os.path.relpath(os.path.dirname(path), root).split(os.path.sep)
+    # Otherwise nothing
+    return []
 
     # Search each of /a/b/c, /a/b, /a
     while dirs:
@@ -87,9 +83,13 @@ def find_parents(root, path, names):
         if existing:
             return existing
         dirs.pop()
+    if not root:
+        return []
 
-    # Otherwise nothing
-    return []
+    # Split the relative by directory, generate all the parent directories, then check each of them.
+    # This avoids running a loop that has different base-cases for unix/windows
+    # e.g. /a/b and /a/b/c/d/e.py -> ['/a/b', 'c', 'd']
+    dirs = [root] + os.path.relpath(os.path.dirname(path), root).split(os.path.sep)
 
 
 def path_to_dot_name(path):
