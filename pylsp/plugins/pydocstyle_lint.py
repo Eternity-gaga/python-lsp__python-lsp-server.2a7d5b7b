@@ -96,21 +96,22 @@ def pylsp_lint(config, workspace, document):
 
 
 def _parse_diagnostic(document, error):
-    lineno = error.definition.start - 1
-    line = document.lines[0] if document.lines else ""
-
-    start_character = len(line) - len(line.lstrip())
-    end_character = len(line)
-
+    """Convert a pydocstyle error to an LSP diagnostic."""
     return {
-        "source": "pydocstyle",
-        "code": error.code,
-        "message": error.message,
-        "severity": lsp.DiagnosticSeverity.Warning,
-        "range": {
-            "start": {"line": lineno, "character": start_character},
-            "end": {"line": lineno, "character": end_character},
-        },
+        'source': 'pydocstyle',
+        'code': error.code,
+        'message': error.message,
+        'severity': lsp.DiagnosticSeverity.Warning,
+        'range': {
+            'start': {
+                'line': error.line - 1,
+                'character': 0
+            },
+            'end': {
+                'line': error.line - 1,
+                'character': len(document.lines[error.line - 1])
+            }
+        }
     }
 
 
