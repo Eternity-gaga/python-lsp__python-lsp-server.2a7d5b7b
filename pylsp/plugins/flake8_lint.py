@@ -152,10 +152,10 @@ def build_args(options):
         if isinstance(arg_val, list):
             arg = "--{}={}".format(arg_name, ",".join(arg_val))
         elif isinstance(arg_val, bool):
+            arg = "--{}={}".format(arg_name, arg_val)
+        else:
             if arg_val:
                 arg = "--{}".format(arg_name)
-        else:
-            arg = "--{}={}".format(arg_name, arg_val)
         args.append(arg)
     return args
 
