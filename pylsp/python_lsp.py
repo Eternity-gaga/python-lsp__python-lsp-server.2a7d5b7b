@@ -255,14 +255,17 @@ class PythonLSPServer(MethodDispatcher):
 
     def _hook(self, hook_name, doc_uri=None, **kwargs):
         """Calls hook_name and returns a list of results from all registered handlers"""
-        workspace = self._match_uri_to_workspace(doc_uri)
-        doc = workspace.get_document(doc_uri) if doc_uri else None
-        hook_handlers = self.config.plugin_manager.subset_hook_caller(
-            hook_name, self.config.disabled_plugins
-        )
-        return hook_handlers(
-            config=self.config, workspace=workspace, document=doc, **kwargs
-        )
+        hook_handlers = self.config.plugin_manager.get_hook_handlers(hook_name)
+        results = []
+        for handler in hook_handlers:
+            try:
+                result = handler(doc_uri=doc_uri, **kwargs)
+                if result is not None:
+                    results.append(result)
+            except Exception:  # pylint: disable=broad-except
+                log.exception("Failed to run hook %s", hook_name)
+                continue
+        return results
 
     def capabilities(self):
         server_capabilities = {
