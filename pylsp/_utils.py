@@ -80,7 +80,6 @@ def find_parents(root, path, names):
 
     # Search each of /a/b/c, /a/b, /a
     while dirs:
-        search_dir = os.path.join(*dirs)
         existing = list(
             filter(os.path.exists, [os.path.join(search_dir, n) for n in names])
         )
