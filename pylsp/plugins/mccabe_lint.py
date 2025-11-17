@@ -28,8 +28,6 @@ def pylsp_lint(config, workspace, document):
 
         visitor = mccabe.PathGraphingAstVisitor()
         visitor.preorder(tree, visitor)
-
-        diags = []
         for graph in visitor.graphs.values():
             if graph.complexity() >= threshold:
                 diags.append(
