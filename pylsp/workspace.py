@@ -600,25 +600,27 @@ class Document:
 class Notebook:
     """Represents a notebook."""
 
-    def __init__(
-        self, uri, notebook_type, workspace, cells=None, version=None, metadata=None
-    ):
+    def __init__(self, uri, notebook_type, workspace, cells=None, version=None, metadata=None):
         self.uri = uri
         self.notebook_type = notebook_type
-        self.workspace = workspace
+        self._workspace = workspace
         self.version = version
-        self.cells = cells or []
         self.metadata = metadata or {}
+        self._cells = cells or []
         self._lock = RLock()
 
     def __str__(self):
-        return "Notebook with URI '%s'" % str(self.uri)
+        return str(self.uri)
 
     def add_cells(self, new_cells: List, start: int) -> None:
-        self.cells[start:start] = new_cells
+        """Add new cells at the specified position."""
+        with self._lock:
+            self._cells[start:start] = new_cells
 
     def remove_cells(self, start: int, delete_count: int) -> None:
-        del self.cells[start : start + delete_count]
+        """Remove cells from the specified position."""
+        with self._lock:
+            del self._cells[start:start + delete_count]
 
     def cell_data(self):
         """Extract current cell data.
@@ -626,28 +628,25 @@ class Notebook:
         Returns a dict (ordered by cell position) where the key is the cell uri and the
         value is a dict with line_start, line_end, and source attributes.
         """
-        cell_data = {}
-        offset = 0
-        for cell in self.cells:
-            cell_uri = cell["document"]
-            cell_document = self.workspace.get_cell_document(cell_uri)
-            num_lines = cell_document.line_count
-            cell_data[cell_uri] = {
-                "line_start": offset,
-                "line_end": offset + num_lines - 1,
-                "source": cell_document.source,
-            }
-            offset += num_lines
-        return cell_data
+        with self._lock:
+            data = {}
+            current_line = 0
+            for cell in self._cells:
+                cell_doc = self._workspace.get_cell_document(cell)
+                if cell_doc is None:
+                    continue
+                source = cell_doc.source
+                line_count = len(source.split('\n')) if source else 1
+                data[cell] = {
+                    'line_start': current_line,
+                    'line_end': current_line + line_count - 1,
+                    'source': source
+                }
+                current_line += line_count
+            return data
 
     @lock
-    def jedi_names(
-        self,
-        up_to_cell_uri: Optional[str] = None,
-        all_scopes=False,
-        definitions=True,
-        references=False,
-    ):
+    def jedi_names(self, up_to_cell_uri: Optional[str]=None, all_scopes=False, definitions=True, references=False):
         """
         Get the names in the notebook up to a certain cell.
 
@@ -656,14 +655,19 @@ class Notebook:
         up_to_cell_uri: str, optional
             The cell uri to stop at. If None, all cells are considered.
         """
-        names = set()
-        for cell in self.cells:
-            cell_uri = cell["document"]
-            cell_document = self.workspace.get_cell_document(cell_uri)
-            names.update(cell_document.jedi_names(all_scopes, definitions, references))
-            if cell_uri == up_to_cell_uri:
-                break
-        return set(name.name for name in names)
+        names = []
+        with self._lock:
+            for cell in self._cells:
+                if up_to_cell_uri is not None and cell == up_to_cell_uri:
+                    break
+                cell_doc = self._workspace.get_cell_document(cell)
+                if cell_doc is None:
+                    continue
+                try:
+                    names.extend(cell_doc.jedi_names(all_scopes, definitions, references))
+                except Exception:  # pylint: disable=broad-except
+                    log.warning("Failed to get jedi names for cell %s", cell, exc_info=True)
+        return names
 
 
 class Cell(Document):
