@@ -107,37 +107,6 @@ def diff_to_text_edits(diff, eol_chars):
             # old and new are the same line, no change
             # diffs are 1-indexed
             prev_line_no = change.old - 1
-        elif change.new:
-            # addition
-            text_edits.append(
-                {
-                    "range": {
-                        "start": {"line": prev_line_no + 1, "character": 0},
-                        "end": {"line": prev_line_no + 1, "character": 0},
-                    },
-                    "newText": change.line + eol_chars,
-                }
-            )
-        elif change.old:
-            # remove
-            lsp_line_no = change.old - 1
-            text_edits.append(
-                {
-                    "range": {
-                        "start": {"line": lsp_line_no, "character": 0},
-                        "end": {
-                            # From LSP spec:
-                            # If you want to specify a range that contains a line
-                            # including the line ending character(s) then use an
-                            # end position denoting the start of the next line.
-                            "line": lsp_line_no + 1,
-                            "character": 0,
-                        },
-                    },
-                    "newText": "",
-                }
-            )
-            prev_line_no = lsp_line_no
 
     return text_edits
 
