@@ -140,9 +140,9 @@ def __handle_flow_nodes(node, end_line, stack):
         elif node.value in {"except"}:
             first_node = stack[0]
             if isinstance(first_node, tree_nodes.Operator):
-                node, end_line = __handle_skip(stack, 1)
-            else:
                 node, end_line = __handle_skip(stack, 2)
+            else:
+                node, end_line = __handle_skip(stack, 1)
         elif node.value in {"for"}:
             node, end_line = __handle_skip(stack, 4)
         elif node.value in {"else"}:
