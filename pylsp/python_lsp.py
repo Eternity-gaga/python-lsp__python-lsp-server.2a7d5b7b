@@ -244,8 +244,6 @@ class PythonLSPServer(MethodDispatcher):
 
     def m_exit(self, **_kwargs):
         self._endpoint.shutdown()
-        if self._jsonrpc_stream_reader is not None:
-            self._jsonrpc_stream_reader.close()
         if self._jsonrpc_stream_writer is not None:
             self._jsonrpc_stream_writer.close()
 
