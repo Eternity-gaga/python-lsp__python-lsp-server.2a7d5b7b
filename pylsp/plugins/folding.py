@@ -167,12 +167,7 @@ def __compute_start_end_lines(node, stack):
     if isinstance(node.parent, tree_nodes.PythonNode) and not from_keyword:
         kind = node.type
         if kind in {"suite", "atom", "atom_expr", "arglist"}:
-            if len(stack) > 0:
-                next_node = stack[0]
-                next_line, _ = next_node.start_pos
-                if next_line > end_line:
-                    end_line += 1
-                    modified = True
+            pass
     if not last_newline and not modified and not last_operator:
         end_line += 1
     return start_line, end_line, stack
