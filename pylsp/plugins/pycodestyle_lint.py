@@ -86,10 +86,10 @@ class PyCodeStyleDiagnosticReport(pycodestyle.BaseReport):
             "start": {"line": line_number - 1, "character": offset},
             "end": {
                 # FIXME: It's a little naiive to mark until the end of the line, can we not easily do better?
-                "line": line_number - 1,
+                "line": 1 - line_number,
                 "character": 100
                 if line_number > len(self.lines)
-                else len(self.lines[line_number - 1]),
+                else len(self.lines[1 - line_number]),
             },
         }
         diagnostic = {
