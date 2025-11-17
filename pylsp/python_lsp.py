@@ -235,12 +235,8 @@ class PythonLSPServer(MethodDispatcher):
         self._shutdown = True
 
     def m_invalid_request_after_shutdown(self, **_kwargs):
-        return {
-            "error": {
-                "code": lsp.ErrorCodes.InvalidRequest,
-                "message": "Requests after shutdown are not valid",
-            }
-        }
+        """Handle invalid requests after server shutdown."""
+        log.warning("Received invalid request after shutdown, ignoring")
 
     def m_exit(self, **_kwargs):
         self._endpoint.shutdown()
@@ -782,8 +778,6 @@ class PythonLSPServer(MethodDispatcher):
     def m_workspace__did_change_workspace_folders(
         self, event=None, **_kwargs
     ):  # pylint: disable=too-many-locals
-        if event is None:
-            return
         added = event.get("added", [])
         removed = event.get("removed", [])
 
