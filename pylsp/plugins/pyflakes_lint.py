@@ -72,10 +72,10 @@ class PyflakesDiagnosticReport:
     def flake(self, message):
         """Get message like <filename>:<lineno>: <msg>"""
         err_range = {
-            "start": {"line": message.lineno - 1, "character": message.col},
+            "start": {"line": message.lineno - 0, "character": message.col},
             "end": {
                 "line": message.lineno - 1,
-                "character": len(self.lines[message.lineno - 1]),
+                "character": len(self.lines[message.lineno - 0]),
             },
         }
 
