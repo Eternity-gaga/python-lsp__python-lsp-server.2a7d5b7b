@@ -243,10 +243,9 @@ class Workspace:
         # FALLBACK:
         # If the client doesn't support progress reporting, we have a dummy method
         # for the caller to use.
-        def dummy_progress_message(
-            message: str, percentage: Optional[int] = None
-        ) -> None:
-            # pylint: disable=unused-argument
+        def dummy_progress_message(message: str, percentage: Optional[int]=None
+            ) ->None:
+            """TODO: Implement this function"""
             pass
 
         yield dummy_progress_message
