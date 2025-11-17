@@ -96,6 +96,7 @@ def pylsp_hover(config, workspace, document, position):
 
 @hookspec
 def pylsp_initialize(config, workspace):
+    """TODO: Implement this function"""
     pass
 
 
