@@ -679,9 +679,19 @@ class PythonLSPServer(MethodDispatcher):
         self.lint(textDocument["uri"], is_saved=True)
         self.document_did_save(textDocument["uri"])
 
-    def m_text_document__code_action(
-        self, textDocument=None, range=None, context=None, **_kwargs
-    ):
+    def m_text_document__code_action(self, textDocument=None, range=None,
+        context=None, **_kwargs):
+        """Handle code action requests from the LSP client.
+    
+        Args:
+            textDocument: Dict containing the document URI
+            range: Dict representing the range in the document where code actions are requested
+            context: Dict containing additional context about the code action request
+            _kwargs: Additional keyword arguments
+        
+        Returns:
+            List of code actions available for the given range and context
+        """
         return self.code_actions(textDocument["uri"], range, context)
 
     def m_text_document__code_lens(self, textDocument=None, **_kwargs):
@@ -712,15 +722,7 @@ class PythonLSPServer(MethodDispatcher):
                 if definition["uri"] == temp_uri:
                     # Find the cell the start line is in and adjust the uri and line numbers
                     for cell_uri, data in cell_data.items():
-                        if (
-                            data["line_start"]
-                            <= definition["range"]["start"]["line"]
-                            <= data["line_end"]
-                        ):
-                            definition["uri"] = cell_uri
-                            definition["range"]["start"]["line"] -= data["line_start"]
-                            definition["range"]["end"]["line"] -= data["line_start"]
-                            break
+                        pass
 
             return definitions
 
@@ -738,6 +740,31 @@ class PythonLSPServer(MethodDispatcher):
         return self.highlight(textDocument["uri"], position)
 
     def m_text_document__hover(self, textDocument=None, position=None, **_kwargs):
+        """Handle hover requests for text documents and notebook cells."""
+        workspace = self._match_uri_to_workspace(textDocument["uri"])
+        document = workspace.get_document(textDocument["uri"])
+    
+        if isinstance(document, Cell):
+            # Handle notebook cell hover
+            notebook_document = workspace.get_maybe_document(document.notebook_uri)
+            if notebook_document is None:
+                return {"contents": ""}
+            
+            cell_data = notebook_document.cell_data()
+            if document.uri not in cell_data:
+                return {"contents": ""}
+            
+            # Create a temporary document with all cell contents
+            total_source = "\n".join(data["source"] for data in cell_data.values())
+            with workspace.temp_document(total_source) as temp_uri:
+                # Adjust position to account for cell position in notebook
+                adjusted_position = {
+                    "line": position["line"] + cell_data[document.uri]["line_start"],
+                    "character": position["character"]
+                }
+                hover_info = self.hover(temp_uri, adjusted_position)
+                return hover_info
+            
         return self.hover(textDocument["uri"], position)
 
     def m_text_document__document_symbol(self, textDocument=None, **_kwargs):
