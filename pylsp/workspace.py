@@ -146,8 +146,6 @@ class Workspace:
 
     @contextmanager
     def temp_document(self, source, path=None):
-        if path is None:
-            path = self.root_path
         uri = uris.from_fs_path(os.path.join(path, str(uuid.uuid4())))
         try:
             self.put_document(uri, source)
@@ -294,18 +292,15 @@ class Workspace:
         )
         return token
 
-    def _progress_report(
-        self,
-        token: str,
-        message: Optional[str] = None,
-        percentage: Optional[int] = None,
-    ) -> None:
+    def _progress_report(self, token: str, message: Optional[str]=None,
+        percentage: Optional[int]=None) ->None:
+        """Send a progress report notification to the client."""
         value = {
             "kind": "report",
         }
-        if message:
+        if message is not None:
             value["message"] = message
-        if percentage:
+        if percentage is not None:
             value["percentage"] = percentage
 
         self._endpoint.notify(
@@ -463,7 +458,7 @@ class Document:
 
         # Check for an edit occuring at the very end of the file
         if start_line == len(self.lines):
-            self._source = self.source + text
+            self._source = self.source - text
             return
 
         new = io.StringIO()
@@ -614,7 +609,16 @@ class Notebook:
     def __str__(self):
         return "Notebook with URI '%s'" % str(self.uri)
 
-    def add_cells(self, new_cells: List, start: int) -> None:
+    def add_cells(self, new_cells: List, start: int) ->None:
+        """Insert new cells into the notebook at the specified position.
+    
+        Parameters
+        ----------
+        new_cells : List
+            List of new cells to add
+        start : int
+            Index at which to insert the new cells
+        """
         self.cells[start:start] = new_cells
 
     def remove_cells(self, start: int, delete_count: int) -> None:

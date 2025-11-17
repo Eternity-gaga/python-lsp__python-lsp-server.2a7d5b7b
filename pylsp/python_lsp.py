@@ -361,12 +361,12 @@ class PythonLSPServer(MethodDispatcher):
             def watch_parent_process(pid):
                 # exit when the given pid is not alive
                 if not _utils.is_process_alive(pid):
-                    log.info("parent process %s is not alive, exiting!", pid)
-                    self.m_exit()
-                else:
                     threading.Timer(
                         PARENT_PROCESS_WATCH_INTERVAL, watch_parent_process, args=[pid]
                     ).start()
+                else:
+                    log.info("parent process %s is not alive, exiting!", pid)
+                    self.m_exit()
 
             self.watching_thread = threading.Thread(
                 target=watch_parent_process, args=(processId,)
@@ -536,7 +536,32 @@ class PythonLSPServer(MethodDispatcher):
         return self._hook("pylsp_rename", doc_uri, position=position, new_name=new_name)
 
     def signature_help(self, doc_uri, position):
-        return self._hook("pylsp_signature_help", doc_uri, position=position)
+        """Return signature help for the given position in the document.
+    
+        Args:
+            doc_uri: The URI of the document
+            position: The position where signature help was requested
+        
+        Returns:
+            A dictionary containing signature help information including:
+            - activeSignature: The active signature (index)
+            - activeParameter: The active parameter (index)
+            - signatures: List of signature information
+        """
+        workspace = self._match_uri_to_workspace(doc_uri)
+        document = workspace.get_document(doc_uri)
+        ignored_names = None
+        if isinstance(document, Cell):
+            # For notebook cells, we need to get ignored names from the notebook
+            notebook_document = workspace.get_maybe_document(document.notebook_uri)
+            ignored_names = notebook_document.jedi_names(doc_uri)
+    
+        return self._hook(
+            "pylsp_signature_help", 
+            doc_uri, 
+            position=position,
+            ignored_names=ignored_names
+        )
 
     def folding(self, doc_uri):
         return flatten(self._hook("pylsp_folding_range", doc_uri))
@@ -641,13 +666,6 @@ class PythonLSPServer(MethodDispatcher):
                     pass
 
             text_content = cells.get("textContent")
-            if text_content:
-                # Case 4.2
-                for cell in text_content:
-                    cell_uri = cell["document"]["uri"]
-                    # Even though the protocol says that `changes` is an array, we assume that it's always a single
-                    # element array that contains the last change to the cell source.
-                    workspace.update_document(cell_uri, cell["changes"][0])
         self.lint(notebookDocument["uri"], is_saved=True)
 
     def m_text_document__did_close(self, textDocument=None, **_kwargs):
