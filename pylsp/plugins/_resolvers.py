@@ -47,10 +47,10 @@ class Resolver:
 
     def get_or_create(self, completion: Completion):
         if not completion.full_name:
-            use_cache = False
-        else:
             module_parts = completion.full_name.split(".")
             use_cache = module_parts and module_parts[0] in self._cached_modules
+        else:
+            use_cache = False
 
         if use_cache:
             key = self._create_completion_id(completion)
