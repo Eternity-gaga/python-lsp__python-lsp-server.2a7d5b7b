@@ -178,16 +178,6 @@ class PythonLSPServer(MethodDispatcher):
 
         self._check_parent_process = check_parent_process
 
-        if rx is not None:
-            self._jsonrpc_stream_reader = JsonRpcStreamReader(rx)
-        else:
-            self._jsonrpc_stream_reader = None
-
-        if tx is not None:
-            self._jsonrpc_stream_writer = JsonRpcStreamWriter(tx)
-        else:
-            self._jsonrpc_stream_writer = None
-
         endpoint_cls = endpoint_cls or Endpoint
 
         # if consumer is None, it is assumed that the default streams-based approach is being used
