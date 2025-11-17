@@ -22,7 +22,6 @@ class PylspJobSet(BaseJobSet):
         if count is not None:
             self.count = count
         self._reporter = report_iter.__enter__()
-        self._report_iter = report_iter
 
     def started_job(self, name: Optional[str]) -> None:
         if name:
