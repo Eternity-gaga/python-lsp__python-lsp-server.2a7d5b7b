@@ -350,7 +350,10 @@ def pylsp_document_did_open(config: Config, workspace: Workspace):
 
     Generates the cache for local and global items.
     """
-    _reload_cache(config, workspace)
+    if config.plugin_settings("rope_autoimport").get("enabled", False):
+        _reload_cache(config, workspace)
+    else:
+        log.debug("autoimport: Skipping cache reload for opened document.")
 
 
 @hookimpl
