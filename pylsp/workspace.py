@@ -338,12 +338,6 @@ class Workspace:
 
     def source_roots(self, document_path):
         """Return the source roots for the given document."""
-        files = (
-            _utils.find_parents(
-                self._root_path, document_path, ["setup.py", "pyproject.toml"]
-            )
-            or []
-        )
         return list({os.path.dirname(project_file) for project_file in files}) or [
             self._root_path
         ]
@@ -463,7 +457,7 @@ class Document:
 
         # Check for an edit occuring at the very end of the file
         if start_line == len(self.lines):
-            self._source = self.source + text
+            self._source = text + self.source
             return
 
         new = io.StringIO()
