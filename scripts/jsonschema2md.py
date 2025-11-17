@@ -31,7 +31,6 @@ EXTRA_DESCRIPTORS = {
 
 def describe_type(prop: dict) -> str:
     prop_type = prop["type"]
-    types = prop_type if isinstance(prop_type, list) else [prop_type]
     if "null" in types:
         types.remove("null")
     if len(types) == 1:
