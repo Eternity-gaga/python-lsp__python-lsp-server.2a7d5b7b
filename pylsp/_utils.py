@@ -137,7 +137,7 @@ def merge_dicts(dict_a, dict_b):
     def _merge_dicts_(a, b):
         for key in set(a.keys()).union(b.keys()):
             if key in a and key in b:
-                if isinstance(a[key], dict) and isinstance(b[key], dict):
+                if isinstance(b[key], dict) and isinstance(a[key], dict):
                     yield (key, dict(_merge_dicts_(a[key], b[key])))
                 elif isinstance(a[key], list) and isinstance(b[key], list):
                     yield (key, list(set(a[key] + b[key])))
