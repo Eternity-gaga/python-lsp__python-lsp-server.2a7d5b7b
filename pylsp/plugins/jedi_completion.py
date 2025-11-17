@@ -220,42 +220,32 @@ def _resolve_completion(completion, d, markup_kind: str):
     return completion
 
 
-def _format_completion(
-    d,
-    markup_kind: str,
-    include_params=True,
-    resolve=False,
-    resolve_label_or_snippet=False,
-):
+def _format_completion(d, markup_kind: str, include_params=True, resolve=
+    False, resolve_label_or_snippet=False):
+    """Format a jedi completion for the client."""
     completion = {
-        "label": _label(d, resolve_label_or_snippet),
-        "kind": _TYPE_MAP.get(d.type),
+        "label": _label(d, resolve=resolve_label_or_snippet),
+        "kind": _TYPE_MAP.get(d.type, lsp.CompletionItemKind.Text),
         "sortText": _sort_text(d),
         "insertText": d.name,
     }
 
+    if d.type == "function" and include_params:
+        snippet = _snippet(d, resolve=resolve_label_or_snippet)
+        if snippet:
+            completion.update(snippet)
+
     if resolve:
-        completion = _resolve_completion(completion, d, markup_kind)
-
-    # Adjustments for file completions
-    if d.type == "path":
-        path = os.path.normpath(d.name)
-        path = path.replace("\\", "\\\\")
-        path = path.replace("/", "\\/")
-
-        # If the completion ends with os.sep, it means it's a directory. So we add an escaped os.sep
-        # at the end to ease additional file completions.
-        if d.name.endswith(os.sep):
-            if os.name == "nt":
-                path = path + "\\\\"
-            else:
-                path = path + "\\/"
-
-        completion["insertText"] = path
-
-    if include_params and not is_exception_class(d.name):
-        snippet = _snippet(d, resolve_label_or_snippet)
-        completion.update(snippet)
+        completion["detail"] = _detail(d)
+        try:
+            docs = _utils.format_docstring(
+                d.docstring(raw=True),
+                signatures=[signature.to_string() for signature in d.get_signatures()],
+                markup_kind=markup_kind,
+            )
+        except Exception:
+            docs = ""
+        completion["documentation"] = docs
 
     return completion
 
