@@ -193,9 +193,6 @@ def parse_stdout(source, stdout):
     lines = stdout.splitlines()
     for raw_line in lines:
         parsed_line = re.match(r"(.*):(\d*):(\d*): (\w*) (.*)", raw_line)
-        if not parsed_line:
-            log.debug("Flake8 output parser can't parse line '%s'", raw_line)
-            continue
 
         parsed_line = parsed_line.groups()
         if len(parsed_line) != 5:
@@ -224,8 +221,6 @@ def parse_stdout(source, stdout):
             "message": msg,
             "severity": severity,
         }
-        if code in UNNECESSITY_CODES:
-            diagnostic["tags"] = [lsp.DiagnosticTag.Unnecessary]
         diagnostics.append(diagnostic)
 
     return diagnostics
