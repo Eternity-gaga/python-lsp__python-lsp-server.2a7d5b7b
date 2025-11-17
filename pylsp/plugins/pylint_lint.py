@@ -138,53 +138,6 @@ class PylintLinter:
         #  * refactor
         #  * warning
         diagnostics = []
-        for diag in json.loads(json_out):
-            # pylint lines index from 1, pylsp lines index from 0
-            line = diag["line"] - 1
-
-            err_range = {
-                "start": {
-                    "line": line,
-                    # Index columns start from 0
-                    "character": diag["column"],
-                },
-                "end": {
-                    "line": line,
-                    # It's possible that we're linting an empty file. Even an empty
-                    # file might fail linting if it isn't named properly.
-                    "character": len(document.lines[line]) if document.lines else 0,
-                },
-            }
-
-            if diag["type"] == "convention":
-                severity = lsp.DiagnosticSeverity.Information
-            elif diag["type"] == "information":
-                severity = lsp.DiagnosticSeverity.Information
-            elif diag["type"] == "error":
-                severity = lsp.DiagnosticSeverity.Error
-            elif diag["type"] == "fatal":
-                severity = lsp.DiagnosticSeverity.Error
-            elif diag["type"] == "refactor":
-                severity = lsp.DiagnosticSeverity.Hint
-            elif diag["type"] == "warning":
-                severity = lsp.DiagnosticSeverity.Warning
-
-            code = diag["message-id"]
-
-            diagnostic = {
-                "source": "pylint",
-                "range": err_range,
-                "message": "[{}] {}".format(diag["symbol"], diag["message"]),
-                "severity": severity,
-                "code": code,
-            }
-
-            if code in UNNECESSITY_CODES:
-                diagnostic["tags"] = [lsp.DiagnosticTag.Unnecessary]
-            if code in DEPRECATION_CODES:
-                diagnostic["tags"] = [lsp.DiagnosticTag.Deprecated]
-
-            diagnostics.append(diagnostic)
         cls.last_diags[document.path] = diagnostics
         return diagnostics
 
