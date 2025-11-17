@@ -641,13 +641,6 @@ class PythonLSPServer(MethodDispatcher):
                     pass
 
             text_content = cells.get("textContent")
-            if text_content:
-                # Case 4.2
-                for cell in text_content:
-                    cell_uri = cell["document"]["uri"]
-                    # Even though the protocol says that `changes` is an array, we assume that it's always a single
-                    # element array that contains the last change to the cell source.
-                    workspace.update_document(cell_uri, cell["changes"][0])
         self.lint(notebookDocument["uri"], is_saved=True)
 
     def m_text_document__did_close(self, textDocument=None, **_kwargs):

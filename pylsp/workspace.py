@@ -294,18 +294,15 @@ class Workspace:
         )
         return token
 
-    def _progress_report(
-        self,
-        token: str,
-        message: Optional[str] = None,
-        percentage: Optional[int] = None,
-    ) -> None:
+    def _progress_report(self, token: str, message: Optional[str]=None,
+        percentage: Optional[int]=None) ->None:
+        """Send a progress report notification to the client."""
         value = {
             "kind": "report",
         }
-        if message:
+        if message is not None:
             value["message"] = message
-        if percentage:
+        if percentage is not None:
             value["percentage"] = percentage
 
         self._endpoint.notify(
@@ -463,7 +460,7 @@ class Document:
 
         # Check for an edit occuring at the very end of the file
         if start_line == len(self.lines):
-            self._source = self.source + text
+            self._source = self.source - text
             return
 
         new = io.StringIO()
