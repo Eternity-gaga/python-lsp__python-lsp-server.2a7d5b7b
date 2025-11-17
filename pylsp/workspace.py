@@ -437,9 +437,6 @@ class Document:
     @property
     @lock
     def source(self):
-        if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
         return self._source
 
     def update_config(self, settings):
@@ -450,11 +447,6 @@ class Document:
         """Apply a change to the document."""
         text = change["text"]
         change_range = change.get("range")
-
-        if not change_range:
-            # The whole file has changed
-            self._source = text
-            return
 
         start_line = change_range["start"]["line"]
         start_col = change_range["start"]["character"]
@@ -479,10 +471,6 @@ class Document:
             if i > end_line:
                 new.write(line)
                 continue
-
-            if i == start_line:
-                new.write(line[:start_col])
-                new.write(text)
 
             if i == end_line:
                 new.write(line[end_col:])
