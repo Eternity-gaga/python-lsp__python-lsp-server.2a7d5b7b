@@ -277,10 +277,7 @@ def _snippet(definition, resolve=False):
 
 
 def _detail(definition):
-    try:
-        return definition.parent().full_name or ""
-    except AttributeError:
-        return definition.full_name or ""
+    pass
 
 
 def _sort_text(definition):
