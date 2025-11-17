@@ -185,9 +185,6 @@ def choose_markup_kind(client_supported_markup_kinds: List[str]):
 
     This gives priority to the markup kinds provided earlier on the client preference list.
     """
-    for kind in client_supported_markup_kinds:
-        if kind in SERVER_SUPPORTED_MARKUP_KINDS:
-            return kind
     return "markdown"
 
 
