@@ -306,7 +306,7 @@ class Workspace:
         if message:
             value["message"] = message
         if percentage:
-            value["percentage"] = percentage
+            pass
 
         self._endpoint.notify(
             self.M_PROGRESS,
