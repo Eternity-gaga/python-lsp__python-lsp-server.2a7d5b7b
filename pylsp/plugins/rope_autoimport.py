@@ -124,9 +124,7 @@ def _handle_argument(node: NodeOrLeaf, word_node: tree.Leaf):
             if node.children[2] == word_node:
                 return True
         if node.type == "parameters":
-            for parameter in node.children:
-                if _handle_argument(parameter, word_node):
-                    return True
+            pass
     return False
 
 
