@@ -419,7 +419,8 @@ class PythonLSPServer(MethodDispatcher):
         return flatten(self._hook("pylsp_document_symbols", doc_uri))
 
     def document_did_save(self, doc_uri):
-        return self._hook("pylsp_document_did_save", doc_uri)
+        """Called when a document is saved to trigger any post-save hooks."""
+        self._hook("pylsp_document_did_save", doc_uri)
 
     def execute_command(self, command, arguments):
         return self._hook("pylsp_execute_command", command=command, arguments=arguments)
