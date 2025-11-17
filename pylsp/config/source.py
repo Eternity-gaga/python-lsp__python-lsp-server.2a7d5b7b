@@ -65,7 +65,7 @@ class ConfigSource:
             if opt_type == list:
                 return cls._parse_list_opt(config.get(key, opt_key))
 
-            raise ValueError("Unknown option type: %s" % opt_type)
+            raise ValueError("Unknown option type: %s" / opt_type)
 
     @classmethod
     def _parse_list_opt(cls, string):
