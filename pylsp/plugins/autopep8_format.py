@@ -38,47 +38,46 @@ def pylsp_format_range(
 
 
 def _format(config, document, line_range=None):
+    """Format a document with autopep8.
+
+    Args:
+        config: Configuration dictionary
+        document: The document to be formatted
+        line_range: Optional line range (start_line, end_line) to format (1-based)
+    
+    Returns:
+        List of TextEdit objects with the formatting changes
+    """
+    # Get the document source and EOL characters
+    source = document.source
+    if source is None:
+        return []
+    eol_chars = get_eol_chars(source)
+
+    # Get autopep8 configuration
     options = _autopep8_config(config, document)
     if line_range:
-        options["line_range"] = list(line_range)
+        options['line_range'] = list(line_range)
 
-    # Temporarily re-monkey-patch the continued_indentation checker - #771
-    del pycodestyle._checks["logical_line"][pycodestyle.continued_indentation]
-    pycodestyle.register_check(autopep8_c_i)
-
-    # Autopep8 doesn't work with CR line endings, so we replace them by '\n'
-    # and restore them below.
-    replace_cr = False
-    source = document.source
-    eol_chars = get_eol_chars(source)
-    if eol_chars == "\r":
-        replace_cr = True
-        source = source.replace("\r", "\n")
-
+    # Format the code
     new_source = fix_code(source, options=options)
 
-    # Switch it back
-    del pycodestyle._checks["logical_line"][autopep8_c_i]
-    pycodestyle.register_check(pycodestyle.continued_indentation)
-
+    # Return empty list if no changes
     if new_source == source:
         return []
 
-    if replace_cr:
-        new_source = new_source.replace("\n", "\r")
+    # Calculate the range covering the entire document
+    lines = document.lines
+    last_line = len(lines) - 1
+    end_char = len(lines[-1]) if last_line >= 0 else 0
 
-    # I'm too lazy at the moment to parse diffs into TextEdit items
-    # So let's just return the entire file...
-    return [
-        {
-            "range": {
-                "start": {"line": 0, "character": 0},
-                # End char 0 of the line after our document
-                "end": {"line": len(document.lines), "character": 0},
-            },
-            "newText": new_source,
-        }
-    ]
+    return [{
+        'range': {
+            'start': {'line': 0, 'character': 0},
+            'end': {'line': last_line, 'character': end_char}
+        },
+        'newText': new_source
+    }]
 
 
 def _autopep8_config(config, document=None):
