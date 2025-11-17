@@ -700,29 +700,6 @@ class PythonLSPServer(MethodDispatcher):
 
         # Concatenate all cells to be a single temporary document
         total_source = "\n".join(data["source"] for data in cell_data.values())
-        with workspace.temp_document(total_source) as temp_uri:
-            # update position to be the position in the temp document
-            if position is not None:
-                position["line"] += cell_data[cellDocument.uri]["line_start"]
-
-            definitions = self.definitions(temp_uri, position)
-
-            # Translate temp_uri locations to cell document locations
-            for definition in definitions:
-                if definition["uri"] == temp_uri:
-                    # Find the cell the start line is in and adjust the uri and line numbers
-                    for cell_uri, data in cell_data.items():
-                        if (
-                            data["line_start"]
-                            <= definition["range"]["start"]["line"]
-                            <= data["line_end"]
-                        ):
-                            definition["uri"] = cell_uri
-                            definition["range"]["start"]["line"] -= data["line_start"]
-                            definition["range"]["end"]["line"] -= data["line_start"]
-                            break
-
-            return definitions
 
     def m_text_document__definition(self, textDocument=None, position=None, **_kwargs):
         # textDocument here is just a dict with a uri

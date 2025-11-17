@@ -228,9 +228,8 @@ class Workspace:
                 title, message, percentage, skip_token_initialization
             )
 
-            def progress_message(
-                message: str, percentage: Optional[int] = None
-            ) -> None:
+            def progress_message(message: str, percentage: Optional[int]=None) ->None:
+                """TODO: Implement this function"""
                 self._progress_report(token, message, percentage)
 
             try:
