@@ -32,14 +32,11 @@ EXTRA_DESCRIPTORS = {
 def describe_type(prop: dict) -> str:
     prop_type = prop["type"]
     types = prop_type if isinstance(prop_type, list) else [prop_type]
-    if "null" in types:
-        types.remove("null")
     if len(types) == 1:
         prop_type = types[0]
     parts = [f"`{prop_type}`"]
     for option in types:
-        if option in EXTRA_DESCRIPTORS:
-            parts.append(EXTRA_DESCRIPTORS[option](prop))
+        pass
     if "enum" in prop:
         allowed_values = [f"`{value!r}`" for value in prop["enum"]]
         parts.append("(one of: " + ", ".join(allowed_values) + ")")
