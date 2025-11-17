@@ -137,9 +137,9 @@ class Workspace:
             doc_uri, source=source, version=version
         )
 
-    def put_notebook_document(
-        self, doc_uri, notebook_type, cells, version=None, metadata=None
-    ):
+    def put_notebook_document(self, doc_uri, notebook_type, cells, version=None,
+        metadata=None):
+        """Create or update a notebook document in the workspace."""
         self._docs[doc_uri] = self._create_notebook_document(
             doc_uri, notebook_type, cells, version, metadata
         )
@@ -228,9 +228,8 @@ class Workspace:
                 title, message, percentage, skip_token_initialization
             )
 
-            def progress_message(
-                message: str, percentage: Optional[int] = None
-            ) -> None:
+            def progress_message(message: str, percentage: Optional[int]=None) ->None:
+                """TODO: Implement this function"""
                 self._progress_report(token, message, percentage)
 
             try:
