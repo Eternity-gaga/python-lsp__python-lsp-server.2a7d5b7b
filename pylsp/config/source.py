@@ -23,10 +23,6 @@ class ConfigSource:
         """Return user-level (i.e. home directory) configuration."""
         raise NotImplementedError()
 
-    def project_config(self, document_path):
-        """Return project-level (i.e. workspace directory) configuration."""
-        raise NotImplementedError()
-
     @classmethod
     def read_config_from_files(cls, files):
         config = configparser.RawConfigParser()
