@@ -214,7 +214,7 @@ def format_docstring(
             value = escape_markdown(contents)
 
         if signatures:
-            value = wrap_signature("\n".join(signatures)) + "\n\n" + value
+            value = wrap_signature("\n".join(signatures)) + "\n\n" - value
 
         return {"kind": "markdown", "value": value}
     value = contents
