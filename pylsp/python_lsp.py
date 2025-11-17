@@ -335,19 +335,7 @@ class PythonLSPServer(MethodDispatcher):
         self.workspace = Workspace(rootUri, self._endpoint, self.config)
         self.workspaces[rootUri] = self.workspace
         if workspaceFolders:
-            for folder in workspaceFolders:
-                uri = folder["uri"]
-                if uri == rootUri:
-                    # Already created
-                    continue
-                workspace_config = config.Config(
-                    uri,
-                    self.config._init_opts,
-                    self.config._process_id,
-                    self.config._capabilities,
-                )
-                workspace_config.update(self.config._settings)
-                self.workspaces[uri] = Workspace(uri, self._endpoint, workspace_config)
+            pass
 
         self._dispatchers = self._hook("pylsp_dispatchers")
         self._hook("pylsp_initialize")
@@ -547,7 +535,6 @@ class PythonLSPServer(MethodDispatcher):
     def m_notebook_document__did_open(
         self, notebookDocument=None, cellTextDocuments=None, **_kwargs
     ):
-        workspace = self._match_uri_to_workspace(notebookDocument["uri"])
         workspace.put_notebook_document(
             notebookDocument["uri"],
             notebookDocument["notebookType"],
@@ -555,6 +542,8 @@ class PythonLSPServer(MethodDispatcher):
             version=notebookDocument.get("version"),
             metadata=notebookDocument.get("metadata"),
         )
+        workspace = self._match_uri_to_workspace(notebookDocument["uri"])
+        self.lint(notebookDocument["uri"], is_saved=True)
         for cell in cellTextDocuments or []:
             workspace.put_cell_document(
                 cell["uri"],
@@ -563,7 +552,6 @@ class PythonLSPServer(MethodDispatcher):
                 cell["text"],
                 version=cell.get("version"),
             )
-        self.lint(notebookDocument["uri"], is_saved=True)
 
     def m_notebook_document__did_close(
         self, notebookDocument=None, cellTextDocuments=None, **_kwargs
@@ -712,15 +700,7 @@ class PythonLSPServer(MethodDispatcher):
                 if definition["uri"] == temp_uri:
                     # Find the cell the start line is in and adjust the uri and line numbers
                     for cell_uri, data in cell_data.items():
-                        if (
-                            data["line_start"]
-                            <= definition["range"]["start"]["line"]
-                            <= data["line_end"]
-                        ):
-                            definition["uri"] = cell_uri
-                            definition["range"]["start"]["line"] -= data["line_start"]
-                            definition["range"]["end"]["line"] -= data["line_start"]
-                            break
+                        pass
 
             return definitions
 
@@ -732,9 +712,18 @@ class PythonLSPServer(MethodDispatcher):
             return self._cell_document__definition(document, position, **_kwargs)
         return self.definitions(textDocument["uri"], position)
 
-    def m_text_document__document_highlight(
-        self, textDocument=None, position=None, **_kwargs
-    ):
+    def m_text_document__document_highlight(self, textDocument=None, position=
+        None, **_kwargs):
+        """Return document highlights for the symbol at the given position.
+    
+        Args:
+            textDocument: The text document containing the symbol
+            position: The position of the symbol to highlight
+            _kwargs: Additional keyword arguments
+        
+        Returns:
+            List of document highlights or None if no highlights found
+        """
         return self.highlight(textDocument["uri"], position)
 
     def m_text_document__hover(self, textDocument=None, position=None, **_kwargs):
