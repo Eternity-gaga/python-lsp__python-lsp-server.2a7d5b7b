@@ -582,7 +582,6 @@ class Document:
                 environment = jedi.api.environment.create_environment(
                     path=environment_path, safe=False, env_vars=env_vars
                 )
-                self._workspace._environments[environment_path] = environment
 
         return environment
 
