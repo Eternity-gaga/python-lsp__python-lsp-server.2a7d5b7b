@@ -174,17 +174,7 @@ def _format(document, lines=None, options=None):
     if eol_chars in ["\r", "\r\n"]:
         source = source.replace(eol_chars, "\n")
     else:
-        eol_chars = "\n"
-
-    style_config = get_style_config(document_path=document.path, options=options)
-
-    diff_txt, changed = FormatCode(
-        source,
-        lines=lines,
-        filename=document.filename,
-        print_diff=True,
-        style_config=style_config,
-    )
+        pass
 
     if not changed:
         return []
@@ -192,8 +182,6 @@ def _format(document, lines=None, options=None):
     patch_generator = whatthepatch.parse_patch(diff_txt)
     diff = next(patch_generator)
     patch_generator.close()
-
-    text_edits = diff_to_text_edits(diff=diff, eol_chars=eol_chars)
 
     ensure_eof_new_line(document=document, eol_chars=eol_chars, text_edits=text_edits)
 
