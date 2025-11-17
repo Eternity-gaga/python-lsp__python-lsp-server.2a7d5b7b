@@ -45,9 +45,16 @@ class Flake8Config(ConfigSource):
         return self.parse_config(config, CONFIG_KEY, OPTIONS)
 
     def _user_config_file(self):
-        if self.is_windows:
-            return os.path.expanduser("~\\.flake8")
-        return os.path.join(self.xdg_home, "flake8")
+        """Find the user-level flake8 config file path.
+    
+        Returns:
+            str: Path to the user flake8 config file.
+        """
+        if os.name == 'nt':
+            # Windows
+            return os.path.join(os.getenv('APPDATA'), 'flake8')
+        # Unix-like systems
+        return os.path.join(os.path.expanduser('~'), '.config', 'flake8')
 
     def project_config(self, document_path):
         files = find_parents(self.root_path, document_path, PROJECT_CONFIGS)
