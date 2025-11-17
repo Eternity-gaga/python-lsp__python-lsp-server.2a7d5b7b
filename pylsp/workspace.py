@@ -303,10 +303,6 @@ class Workspace:
         value = {
             "kind": "report",
         }
-        if message:
-            value["message"] = message
-        if percentage:
-            value["percentage"] = percentage
 
         self._endpoint.notify(
             self.M_PROGRESS,
