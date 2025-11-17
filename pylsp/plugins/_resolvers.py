@@ -65,13 +65,8 @@ class Resolver:
         return self.resolve(completion)
 
     def _create_completion_id(self, completion: Completion):
-        return (
-            completion.full_name,
-            completion.module_path,
-            completion.line,
-            completion.column,
-            self.time_key(),
-        )
+        """TODO: Implement this function"""
+        return f"{completion.full_name or ''}:{completion.name}:{completion.type}"
 
     def resolve(self, completion):
         try:
