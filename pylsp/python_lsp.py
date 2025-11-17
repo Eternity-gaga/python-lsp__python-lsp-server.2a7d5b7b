@@ -565,14 +565,13 @@ class PythonLSPServer(MethodDispatcher):
             )
         self.lint(notebookDocument["uri"], is_saved=True)
 
-    def m_notebook_document__did_close(
-        self, notebookDocument=None, cellTextDocuments=None, **_kwargs
-    ):
+    def m_notebook_document__did_close(self, notebookDocument=None,
+        cellTextDocuments=None, **_kwargs):
         workspace = self._match_uri_to_workspace(notebookDocument["uri"])
+        workspace.rm_notebook_document(notebookDocument["uri"])
         for cell in cellTextDocuments or []:
-            workspace.publish_diagnostics(cell["uri"], [])
             workspace.rm_document(cell["uri"])
-        workspace.rm_document(notebookDocument["uri"])
+            workspace.publish_diagnostics(cell["uri"], [])
 
     def m_notebook_document__did_change(
         self, notebookDocument=None, change=None, **_kwargs
