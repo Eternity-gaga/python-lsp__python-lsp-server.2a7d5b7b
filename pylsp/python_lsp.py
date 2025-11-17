@@ -92,11 +92,15 @@ def start_tcp_lang_server(bind_addr, port, check_parent_process, handler_class):
 
 
 def start_io_lang_server(rfile, wfile, check_parent_process, handler_class):
+    """Start a language server using standard IO streams."""
     if not issubclass(handler_class, PythonLSPServer):
         raise ValueError("Handler class must be an instance of PythonLSPServer")
-    log.info("Starting %s IO language server", handler_class.__name__)
-    server = handler_class(rfile, wfile, check_parent_process)
-    server.start()
+
+    # Create the handler instance with the given streams
+    handler = handler_class(rfile, wfile, check_parent_process=check_parent_process)
+    
+    # Start processing requests
+    handler.start()
 
 
 def start_ws_lang_server(port, check_parent_process, handler_class):
@@ -700,29 +704,6 @@ class PythonLSPServer(MethodDispatcher):
 
         # Concatenate all cells to be a single temporary document
         total_source = "\n".join(data["source"] for data in cell_data.values())
-        with workspace.temp_document(total_source) as temp_uri:
-            # update position to be the position in the temp document
-            if position is not None:
-                position["line"] += cell_data[cellDocument.uri]["line_start"]
-
-            definitions = self.definitions(temp_uri, position)
-
-            # Translate temp_uri locations to cell document locations
-            for definition in definitions:
-                if definition["uri"] == temp_uri:
-                    # Find the cell the start line is in and adjust the uri and line numbers
-                    for cell_uri, data in cell_data.items():
-                        if (
-                            data["line_start"]
-                            <= definition["range"]["start"]["line"]
-                            <= data["line_end"]
-                        ):
-                            definition["uri"] = cell_uri
-                            definition["range"]["start"]["line"] -= data["line_start"]
-                            definition["range"]["end"]["line"] -= data["line_start"]
-                            break
-
-            return definitions
 
     def m_text_document__definition(self, textDocument=None, position=None, **_kwargs):
         # textDocument here is just a dict with a uri
@@ -738,6 +719,31 @@ class PythonLSPServer(MethodDispatcher):
         return self.highlight(textDocument["uri"], position)
 
     def m_text_document__hover(self, textDocument=None, position=None, **_kwargs):
+        """Handle hover requests for text documents and notebook cells."""
+        workspace = self._match_uri_to_workspace(textDocument["uri"])
+        document = workspace.get_document(textDocument["uri"])
+    
+        if isinstance(document, Cell):
+            # Handle notebook cell hover
+            notebook_document = workspace.get_maybe_document(document.notebook_uri)
+            if notebook_document is None:
+                return {"contents": ""}
+            
+            cell_data = notebook_document.cell_data()
+            if document.uri not in cell_data:
+                return {"contents": ""}
+            
+            # Create a temporary document with all cell contents
+            total_source = "\n".join(data["source"] for data in cell_data.values())
+            with workspace.temp_document(total_source) as temp_uri:
+                # Adjust position to account for cell position in notebook
+                adjusted_position = {
+                    "line": position["line"] + cell_data[document.uri]["line_start"],
+                    "character": position["character"]
+                }
+                hover_info = self.hover(temp_uri, adjusted_position)
+                return hover_info
+            
         return self.hover(textDocument["uri"], position)
 
     def m_text_document__document_symbol(self, textDocument=None, **_kwargs):
