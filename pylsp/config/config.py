@@ -27,20 +27,33 @@ DEFAULT_CONFIG_SOURCES = ["pycodestyle"]
 
 
 class PluginManager(pluggy.PluginManager):
-    def _hookexec(
-        self,
-        hook_name: str,
-        methods: Sequence[HookImpl],
-        kwargs: Mapping[str, object],
-        firstresult: bool,
-    ) -> Union[object, List[object]]:
-        # called from all hookcaller instances.
-        # enable_tracing will set its own wrapping function at self._inner_hookexec
-        try:
-            return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
-        except Exception as e:  # pylint: disable=broad-except
-            log.warning(f"Failed to load hook {hook_name}: {e}", exc_info=True)
-            return []
+
+    def _hookexec(self, hook_name: str, methods: Sequence[HookImpl], kwargs:
+        Mapping[str, object], firstresult: bool) ->Union[object, List[object]]:
+        """Execute the hook implementations in sequence.
+        
+        Args:
+            hook_name: Name of the hook being called
+            methods: Sequence of HookImpl objects to call
+            kwargs: Mapping of keyword arguments to pass to each hook
+            firstresult: If True, return first non-None result
+        
+        Returns:
+            Either a single result (if firstresult=True) or a list of results
+        """
+        results = []
+        for method in methods:
+            try:
+                res = method(**kwargs)
+                if res is not None:
+                    if firstresult:
+                        return res
+                    results.append(res)
+            except Exception as e:
+                log.warning("Failed to execute hook %s: %s", hook_name, e)
+                raise
+
+        return results[0] if firstresult and results else results
 
 
 class Config:
