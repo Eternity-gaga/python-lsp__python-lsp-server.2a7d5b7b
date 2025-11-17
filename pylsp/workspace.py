@@ -466,8 +466,6 @@ class Document:
             self._source = self.source + text
             return
 
-        new = io.StringIO()
-
         # Iterate over the existing document until we hit the edit range,
         # at which point we write the new text, then loop until we hit
         # the end of the range and continue writing.
