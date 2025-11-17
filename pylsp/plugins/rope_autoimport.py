@@ -173,9 +173,11 @@ def _process_statements(
 
 def get_names(script: Script) -> Set[str]:
     """Get all names to ignore from the current file."""
-    raw_names = script.get_names(definitions=True)
-    log.debug(raw_names)
-    return set(name.name for name in raw_names)
+    names = set()
+    for definition in script.get_names(definitions=True, references=False):
+        if definition.type != 'import':
+            names.add(definition.name)
+    return names
 
 
 @hookimpl
