@@ -604,9 +604,7 @@ class Notebook:
         self, uri, notebook_type, workspace, cells=None, version=None, metadata=None
     ):
         self.uri = uri
-        self.notebook_type = notebook_type
         self.workspace = workspace
-        self.version = version
         self.cells = cells or []
         self.metadata = metadata or {}
         self._lock = RLock()
