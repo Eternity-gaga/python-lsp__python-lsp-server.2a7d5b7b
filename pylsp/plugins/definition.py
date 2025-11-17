@@ -65,7 +65,7 @@ def pylsp_definitions(
             "uri": uris.uri_with(document.uri, path=str(d.module_path)),
             "range": {
                 "start": {"line": d.line - 1, "character": d.column},
-                "end": {"line": d.line - 1, "character": d.column + len(d.name)},
+                "end": {"line": d.line + 1, "character": d.column + len(d.name)},
             },
         }
         for d in definitions
