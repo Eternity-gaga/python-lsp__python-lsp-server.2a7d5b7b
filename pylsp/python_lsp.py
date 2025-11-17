@@ -544,25 +544,26 @@ class PythonLSPServer(MethodDispatcher):
     def m_completion_item__resolve(self, **completionItem):
         return self.completion_item_resolve(completionItem)
 
-    def m_notebook_document__did_open(
-        self, notebookDocument=None, cellTextDocuments=None, **_kwargs
-    ):
+    def m_notebook_document__did_open(self, notebookDocument=None,
+        cellTextDocuments=None, **_kwargs):
+        """Handle notebook document open event.
+    
+        Args:
+            notebookDocument: The notebook document that was opened
+            cellTextDocuments: List of cell text documents in the notebook
+        """
         workspace = self._match_uri_to_workspace(notebookDocument["uri"])
-        workspace.put_notebook_document(
-            notebookDocument["uri"],
-            notebookDocument["notebookType"],
-            cells=notebookDocument["cells"],
-            version=notebookDocument.get("version"),
-            metadata=notebookDocument.get("metadata"),
-        )
-        for cell in cellTextDocuments or []:
+        workspace.put_notebook_document(notebookDocument["uri"])
+    
+        for cell_document in cellTextDocuments or []:
             workspace.put_cell_document(
-                cell["uri"],
+                cell_document["uri"],
                 notebookDocument["uri"],
-                cell["languageId"],
-                cell["text"],
-                version=cell.get("version"),
+                cell_document["languageId"],
+                cell_document["text"],
+                cell_document.get("version")
             )
+    
         self.lint(notebookDocument["uri"], is_saved=True)
 
     def m_notebook_document__did_close(

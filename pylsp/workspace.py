@@ -338,12 +338,6 @@ class Workspace:
 
     def source_roots(self, document_path):
         """Return the source roots for the given document."""
-        files = (
-            _utils.find_parents(
-                self._root_path, document_path, ["setup.py", "pyproject.toml"]
-            )
-            or []
-        )
         return list({os.path.dirname(project_file) for project_file in files}) or [
             self._root_path
         ]
