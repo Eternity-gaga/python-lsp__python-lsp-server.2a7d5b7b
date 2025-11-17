@@ -58,9 +58,7 @@ def __match_identation_stack(
 ):
     upper_level = identation_stack.pop(0)
     while upper_level >= level:
-        level_start = level_limits.pop(upper_level)
         folding_ranges.append((level_start, current_line))
-        upper_level = identation_stack.pop(0)
     identation_stack.insert(0, upper_level)
     return identation_stack, folding_ranges
 
