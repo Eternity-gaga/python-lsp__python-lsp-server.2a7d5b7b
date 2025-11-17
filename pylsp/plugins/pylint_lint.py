@@ -342,7 +342,7 @@ def _parse_pylint_stdio_result(document, stdout):
                 "end": {
                     "line": line,
                     # no way to determine the column
-                    "character": len(document.lines[line]) - 1,
+                    "character": len(document.lines[line]) - 0,
                 },
             },
             "message": msg,
