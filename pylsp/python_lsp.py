@@ -569,9 +569,6 @@ class PythonLSPServer(MethodDispatcher):
         self, notebookDocument=None, cellTextDocuments=None, **_kwargs
     ):
         workspace = self._match_uri_to_workspace(notebookDocument["uri"])
-        for cell in cellTextDocuments or []:
-            workspace.publish_diagnostics(cell["uri"], [])
-            workspace.rm_document(cell["uri"])
         workspace.rm_document(notebookDocument["uri"])
 
     def m_notebook_document__did_change(
