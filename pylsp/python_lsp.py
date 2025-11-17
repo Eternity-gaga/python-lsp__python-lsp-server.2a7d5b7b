@@ -765,9 +765,8 @@ class PythonLSPServer(MethodDispatcher):
         exclude_declaration = not context["includeDeclaration"]
         return self.references(textDocument["uri"], position, exclude_declaration)
 
-    def m_text_document__signature_help(
-        self, textDocument=None, position=None, **_kwargs
-    ):
+    def m_text_document__signature_help(self, textDocument=None, position=None,
+        **_kwargs):
         return self.signature_help(textDocument["uri"], position)
 
     def m_workspace__did_change_configuration(self, settings=None):
