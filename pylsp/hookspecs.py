@@ -46,6 +46,7 @@ def pylsp_dispatchers(config, workspace):
 
 @hookspec
 def pylsp_document_did_open(config, workspace, document):
+    """TODO: Implement this function"""
     pass
 
 
