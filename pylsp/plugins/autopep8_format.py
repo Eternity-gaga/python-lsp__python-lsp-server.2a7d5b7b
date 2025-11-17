@@ -51,9 +51,6 @@ def _format(config, document, line_range=None):
     replace_cr = False
     source = document.source
     eol_chars = get_eol_chars(source)
-    if eol_chars == "\r":
-        replace_cr = True
-        source = source.replace("\r", "\n")
 
     new_source = fix_code(source, options=options)
 
@@ -63,9 +60,6 @@ def _format(config, document, line_range=None):
 
     if new_source == source:
         return []
-
-    if replace_cr:
-        new_source = new_source.replace("\n", "\r")
 
     # I'm too lazy at the moment to parse diffs into TextEdit items
     # So let's just return the entire file...
