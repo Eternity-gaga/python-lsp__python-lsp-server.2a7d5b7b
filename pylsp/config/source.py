@@ -21,7 +21,16 @@ class ConfigSource:
 
     def user_config(self):
         """Return user-level (i.e. home directory) configuration."""
-        raise NotImplementedError()
+        files = []
+        if self.is_windows:
+            files.append(os.path.expanduser("~/pylsp.ini"))
+        else:
+            files.append(os.path.join(self.xdg_home, "pylsp", "config"))
+    
+        # Fallback for all systems
+        files.append(os.path.expanduser("~/.pylsp.ini"))
+    
+        return self.read_config_from_files(files)
 
     def project_config(self, document_path):
         """Return project-level (i.e. workspace directory) configuration."""
