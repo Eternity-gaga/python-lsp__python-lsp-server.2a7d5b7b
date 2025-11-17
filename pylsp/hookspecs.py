@@ -116,6 +116,7 @@ def pylsp_references(config, workspace, document, position, exclude_declaration)
 
 @hookspec(firstresult=True)
 def pylsp_rename(config, workspace, document, position, new_name):
+    """TODO: Implement this function"""
     pass
 
 
