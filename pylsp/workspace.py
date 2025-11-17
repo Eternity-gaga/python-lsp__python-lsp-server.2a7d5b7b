@@ -499,10 +499,6 @@ class Document:
             return ""
 
         line = self.lines[position["line"]]
-        i = position["character"]
-        # Split word in two
-        start = line[:i]
-        end = line[i:]
 
         # Take end of start and start of end to find word
         # These are guaranteed to match, even if they match the empty string
