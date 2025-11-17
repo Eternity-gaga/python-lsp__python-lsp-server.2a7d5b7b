@@ -9,24 +9,25 @@ log = logging.getLogger(__name__)
 
 @hookimpl
 def pylsp_references(document, position, exclude_declaration):
-    code_position = _utils.position_to_jedi_linecolumn(document, position)
-    usages = document.jedi_script().get_references(**code_position)
-
-    if exclude_declaration:
-        # Filter out if the usage is the actual declaration of the thing
-        usages = [d for d in usages if not d.is_definition()]
-
-    # Filter out builtin modules
-    return [
-        {
-            "uri": uris.uri_with(document.uri, path=str(d.module_path))
-            if d.module_path
-            else document.uri,
-            "range": {
-                "start": {"line": d.line - 1, "character": d.column},
-                "end": {"line": d.line - 1, "character": d.column + len(d.name)},
-            },
-        }
-        for d in usages
-        if not d.in_builtin_module()
-    ]
+    """Find all references in the document to the symbol under the cursor."""
+    references = []
+    word = document.word_at_position(position)
+    
+    if not word:
+        return references
+    
+    # Find all occurrences of the word in the document
+    for occurrence_pos in document.word_occurrences(word):
+        # Skip the declaration if requested
+        if exclude_declaration and occurrence_pos == position:
+            continue
+            
+        references.append({
+            'uri': document.uri,
+            'range': {
+                'start': {'line': occurrence_pos['line'], 'character': occurrence_pos['character']},
+                'end': {'line': occurrence_pos['line'], 'character': occurrence_pos['character'] + len(word)}
+            }
+        })
+    
+    return references
