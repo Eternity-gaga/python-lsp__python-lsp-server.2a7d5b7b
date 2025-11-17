@@ -108,6 +108,7 @@ class Workspace:
 
     @property
     def root_path(self):
+        """Return the root path of the workspace."""
         return self._root_path
 
     @property
