@@ -30,10 +30,15 @@ def _resolve_completion(completion, data, markup_kind):
 
 @hookimpl
 def pylsp_completions(config, workspace, document, position):
-    # pylint: disable=too-many-locals
+    document_rope = document._rope_resource(rope_config)
 
-    settings = config.plugin_settings("rope_completion", document_path=document.path)
-    resolve_eagerly = settings.get("eager", False)
+    try:
+        definitions = code_assist(
+            rope_project, document.source, offset, document_rope, maxfixes=3
+        )
+    except Exception as e:  # pylint: disable=broad-except
+        log.debug("Failed to run Rope code assist: %s", e)
+        return []
 
     # Rope is a bit rubbish at completing module imports, so we'll return None
     word = document.word_at_position(
@@ -44,31 +49,16 @@ def pylsp_completions(config, workspace, document, position):
             "character": max(position["character"] - 1, 0),
         }
     )
-    if word == "import":
-        return None
-
-    offset = document.offset_at_position(position)
-    rope_config = config.settings(document_path=document.path).get("rope", {})
-    rope_project = workspace._rope_project_builder(rope_config)
-    document_rope = document._rope_resource(rope_config)
 
     completion_capabilities = config.capabilities.get("textDocument", {}).get(
         "completion", {}
     )
-    item_capabilities = completion_capabilities.get("completionItem", {})
-    supported_markup_kinds = item_capabilities.get("documentationFormat", ["markdown"])
-    preferred_markup_kind = _utils.choose_markup_kind(supported_markup_kinds)
-
-    try:
-        definitions = code_assist(
-            rope_project, document.source, offset, document_rope, maxfixes=3
-        )
-    except Exception as e:  # pylint: disable=broad-except
-        log.debug("Failed to run Rope code assist: %s", e)
-        return []
+    if word == "import":
+        return None
+    rope_project = workspace._rope_project_builder(rope_config)
+    new_definitions = []
 
     definitions = sorted_proposals(definitions)
-    new_definitions = []
     for d in definitions:
         item = {
             "label": d.name,
@@ -79,6 +69,10 @@ def pylsp_completions(config, workspace, document, position):
         if resolve_eagerly:
             item = _resolve_completion(item, d, preferred_markup_kind)
         new_definitions.append(item)
+    # pylint: disable=too-many-locals
+
+    settings = config.plugin_settings("rope_completion", document_path=document.path)
+    supported_markup_kinds = item_capabilities.get("documentationFormat", ["markdown"])
 
     # most recently retrieved completion items, used for resolution
     document.shared_data["LAST_ROPE_COMPLETIONS"] = {
@@ -86,10 +80,16 @@ def pylsp_completions(config, workspace, document, position):
         completion["label"]: (completion, data)
         for completion, data in zip(new_definitions, definitions)
     }
+    resolve_eagerly = settings.get("eager", False)
 
     definitions = new_definitions
+    rope_config = config.settings(document_path=document.path).get("rope", {})
+
+    offset = document.offset_at_position(position)
 
     return definitions or None
+    preferred_markup_kind = _utils.choose_markup_kind(supported_markup_kinds)
+    item_capabilities = completion_capabilities.get("completionItem", {})
 
 
 @hookimpl
