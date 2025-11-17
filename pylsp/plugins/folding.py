@@ -121,13 +121,21 @@ def __check_if_node_is_valid(node):
 
 
 def __handle_skip(stack, skip):
-    body = stack[skip]
-    children = [body]
-    if hasattr(body, "children"):
-        children = body.children
-    stack = stack[:skip] + children + stack[skip + 1 :]
-    node = body
-    end_line, _ = body.end_pos
+    """Handle skipping nodes in the stack for flow control statements.
+    
+    Args:
+        stack: List of nodes to process
+        skip: Number of nodes to skip
+    
+    Returns:
+        Tuple of (last node processed, end line of last node)
+    """
+    node = None
+    end_line = -1
+    while skip > 0 and stack:
+        node = stack.pop(0)
+        _, end_line = node.end_pos
+        skip -= 1
     return node, end_line
 
 
