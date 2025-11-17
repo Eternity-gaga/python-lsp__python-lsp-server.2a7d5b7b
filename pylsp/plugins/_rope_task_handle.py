@@ -24,9 +24,12 @@ class PylspJobSet(BaseJobSet):
         self._reporter = report_iter.__enter__()
         self._report_iter = report_iter
 
-    def started_job(self, name: Optional[str]) -> None:
-        if name:
+    def started_job(self, name: Optional[str]) ->None:
+        """TODO: Implement this function"""
+        if name is not None:
             self.job_name = name
+        log.debug(f"Starting job: {name}")
+        self._report()
 
     def finished_job(self) -> None:
         self.done += 1
