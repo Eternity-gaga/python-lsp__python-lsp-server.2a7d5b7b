@@ -128,37 +128,19 @@ def _sort_text(definition):
 
 def _kind(d):
     """Return the LSP type"""
-    MAP = {
-        "none": lsp.CompletionItemKind.Value,
-        "type": lsp.CompletionItemKind.Class,
-        "tuple": lsp.CompletionItemKind.Class,
-        "dict": lsp.CompletionItemKind.Class,
-        "dictionary": lsp.CompletionItemKind.Class,
-        "function": lsp.CompletionItemKind.Function,
-        "lambda": lsp.CompletionItemKind.Function,
-        "generator": lsp.CompletionItemKind.Function,
-        "class": lsp.CompletionItemKind.Class,
-        "instance": lsp.CompletionItemKind.Reference,
-        "method": lsp.CompletionItemKind.Method,
-        "builtin": lsp.CompletionItemKind.Class,
-        "builtinfunction": lsp.CompletionItemKind.Function,
-        "module": lsp.CompletionItemKind.Module,
-        "file": lsp.CompletionItemKind.File,
-        "xrange": lsp.CompletionItemKind.Class,
-        "slice": lsp.CompletionItemKind.Class,
-        "traceback": lsp.CompletionItemKind.Class,
-        "frame": lsp.CompletionItemKind.Class,
-        "buffer": lsp.CompletionItemKind.Class,
-        "dictproxy": lsp.CompletionItemKind.Class,
-        "funcdef": lsp.CompletionItemKind.Function,
-        "property": lsp.CompletionItemKind.Property,
-        "import": lsp.CompletionItemKind.Module,
-        "keyword": lsp.CompletionItemKind.Keyword,
-        "constant": lsp.CompletionItemKind.Variable,
-        "variable": lsp.CompletionItemKind.Variable,
-        "value": lsp.CompletionItemKind.Value,
-        "param": lsp.CompletionItemKind.Variable,
-        "statement": lsp.CompletionItemKind.Keyword,
-    }
-
-    return MAP.get(d.type)
+    if getattr(d, 'type', None) == 'CLASS':
+        return lsp.CompletionItemKind.CLASS
+    elif getattr(d, 'type', None) == 'FUNCTION':
+        return lsp.CompletionItemKind.FUNCTION
+    elif getattr(d, 'type', None) == 'VARIABLE':
+        return lsp.CompletionItemKind.VARIABLE
+    elif getattr(d, 'type', None) == 'MODULE':
+        return lsp.CompletionItemKind.MODULE
+    elif getattr(d, 'type', None) == 'PARAMETER':
+        return lsp.CompletionItemKind.VARIABLE  # LSP doesn't have parameter kind
+    elif getattr(d, 'type', None) == 'PROPERTY':
+        return lsp.CompletionItemKind.PROPERTY
+    elif getattr(d, 'type', None) == 'KEYWORD':
+        return lsp.CompletionItemKind.KEYWORD
+    else:
+        return lsp.CompletionItemKind.TEXT
