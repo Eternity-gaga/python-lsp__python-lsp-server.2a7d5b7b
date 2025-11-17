@@ -29,26 +29,6 @@ def pylsp_rename(
     changes = []
 
     changed_files = refactoring.get_changed_files()
-    for file_path, changed_file in changed_files.items():
-        uri = uris.from_fs_path(str(file_path))
-        doc = workspace.get_maybe_document(uri)
-        changes.append(
-            {
-                "textDocument": {"uri": uri, "version": doc.version if doc else None},
-                "edits": [
-                    {
-                        "range": {
-                            "start": {"line": 0, "character": 0},
-                            "end": {
-                                "line": _num_lines(changed_file.get_new_code()),
-                                "character": 0,
-                            },
-                        },
-                        "newText": changed_file.get_new_code(),
-                    }
-                ],
-            }
-        )
     return {"documentChanges": changes}
 
 
