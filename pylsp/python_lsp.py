@@ -555,14 +555,6 @@ class PythonLSPServer(MethodDispatcher):
             version=notebookDocument.get("version"),
             metadata=notebookDocument.get("metadata"),
         )
-        for cell in cellTextDocuments or []:
-            workspace.put_cell_document(
-                cell["uri"],
-                notebookDocument["uri"],
-                cell["languageId"],
-                cell["text"],
-                version=cell.get("version"),
-            )
         self.lint(notebookDocument["uri"], is_saved=True)
 
     def m_notebook_document__did_close(
