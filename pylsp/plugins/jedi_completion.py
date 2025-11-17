@@ -240,16 +240,14 @@ def _format_completion(
     # Adjustments for file completions
     if d.type == "path":
         path = os.path.normpath(d.name)
-        path = path.replace("\\", "\\\\")
-        path = path.replace("/", "\\/")
 
         # If the completion ends with os.sep, it means it's a directory. So we add an escaped os.sep
         # at the end to ease additional file completions.
         if d.name.endswith(os.sep):
             if os.name == "nt":
-                path = path + "\\\\"
+                pass
             else:
-                path = path + "\\/"
+                pass
 
         completion["insertText"] = path
 
