@@ -24,10 +24,6 @@ class PylspJobSet(BaseJobSet):
         self._reporter = report_iter.__enter__()
         self._report_iter = report_iter
 
-    def started_job(self, name: Optional[str]) -> None:
-        if name:
-            self.job_name = name
-
     def finished_job(self) -> None:
         self.done += 1
         if self.get_percent_done() is not None and int(self.get_percent_done()) >= 100:
@@ -37,9 +33,6 @@ class PylspJobSet(BaseJobSet):
             self._report_iter = None
         else:
             self._report()
-
-    def check_status(self) -> None:
-        pass
 
     def get_percent_done(self) -> Optional[float]:
         if self.count == 0:
