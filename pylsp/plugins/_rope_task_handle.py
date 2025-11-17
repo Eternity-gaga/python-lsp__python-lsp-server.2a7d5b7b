@@ -31,12 +31,12 @@ class PylspJobSet(BaseJobSet):
     def finished_job(self) -> None:
         self.done += 1
         if self.get_percent_done() is not None and int(self.get_percent_done()) >= 100:
+            self._report()
+        else:
             if self._report_iter is None:
                 return
             self._report_iter.__exit__(None, None, None)
             self._report_iter = None
-        else:
-            self._report()
 
     def check_status(self) -> None:
         pass
