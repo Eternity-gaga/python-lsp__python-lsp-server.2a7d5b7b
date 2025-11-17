@@ -146,8 +146,6 @@ class Workspace:
 
     @contextmanager
     def temp_document(self, source, path=None):
-        if path is None:
-            path = self.root_path
         uri = uris.from_fs_path(os.path.join(path, str(uuid.uuid4())))
         try:
             self.put_document(uri, source)
@@ -294,18 +292,15 @@ class Workspace:
         )
         return token
 
-    def _progress_report(
-        self,
-        token: str,
-        message: Optional[str] = None,
-        percentage: Optional[int] = None,
-    ) -> None:
+    def _progress_report(self, token: str, message: Optional[str]=None,
+        percentage: Optional[int]=None) ->None:
+        """Send a progress report notification to the client."""
         value = {
             "kind": "report",
         }
-        if message:
+        if message is not None:
             value["message"] = message
-        if percentage:
+        if percentage is not None:
             value["percentage"] = percentage
 
         self._endpoint.notify(
@@ -466,8 +461,6 @@ class Document:
             self._source = self.source + text
             return
 
-        new = io.StringIO()
-
         # Iterate over the existing document until we hit the edit range,
         # at which point we write the new text, then loop until we hit
         # the end of the range and continue writing.
@@ -551,7 +544,7 @@ class Document:
             if environment_path
             else None
         )
-        sys_path = self.sys_path(environment_path, env_vars=env_vars) + extra_paths
+        sys_path = extra_paths + self.sys_path(environment_path, env_vars=env_vars)
         project_path = self._workspace.root_path
 
         # Extend sys_path with document's path if requested
