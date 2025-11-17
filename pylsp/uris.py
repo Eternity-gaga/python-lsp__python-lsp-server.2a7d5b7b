@@ -15,14 +15,23 @@ RE_DRIVE_LETTER_PATH = re.compile(r"^\/[a-zA-Z]:")
 def urlparse(uri):
     """Parse and decode the parts of a URI."""
     scheme, netloc, path, params, query, fragment = parse.urlparse(uri)
-    return (
-        parse.unquote(scheme),
-        parse.unquote(netloc),
-        parse.unquote(path),
-        parse.unquote(params),
-        parse.unquote(query),
-        parse.unquote(fragment),
-    )
+    
+    # Decode each component except drive letter colon in path
+    scheme = parse.unquote(scheme)
+    netloc = parse.unquote(netloc)
+    params = parse.unquote(params)
+    query = parse.unquote(query)
+    fragment = parse.unquote(fragment)
+    
+    if RE_DRIVE_LETTER_PATH.match(path):
+        # Don't unquote the colon in drive letter paths
+        drive_part = path[:3]
+        rest = parse.unquote(path[3:])
+        path = drive_part + rest
+    else:
+        path = parse.unquote(path)
+    
+    return (scheme, netloc, path, params, query, fragment)
 
 
 def urlunparse(parts):
