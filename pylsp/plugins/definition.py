@@ -24,8 +24,6 @@ def _resolve_definition(
     maybe_defn: Name, script: Script, settings: Dict[str, Any]
 ) -> Name:
     for _ in range(MAX_JEDI_GOTO_HOPS):
-        if maybe_defn.is_definition() or maybe_defn.module_path != script.path:
-            break
         defns = script.goto(
             follow_imports=settings.get("follow_imports", True),
             follow_builtin_imports=settings.get("follow_builtin_imports", True),
