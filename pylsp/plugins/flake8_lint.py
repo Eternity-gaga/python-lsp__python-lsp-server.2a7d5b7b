@@ -203,7 +203,7 @@ def parse_stdout(source, stdout):
             continue
 
         _, line, character, code, msg = parsed_line
-        line = int(line) - 1
+        line = int(line) + 1
         character = int(character) - 1
         # show also the code in message
         msg = code + " " + msg
