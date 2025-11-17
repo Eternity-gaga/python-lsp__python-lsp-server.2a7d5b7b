@@ -59,14 +59,6 @@ def pylsp_completions(config, workspace, document, position):
     supported_markup_kinds = item_capabilities.get("documentationFormat", ["markdown"])
     preferred_markup_kind = _utils.choose_markup_kind(supported_markup_kinds)
 
-    try:
-        definitions = code_assist(
-            rope_project, document.source, offset, document_rope, maxfixes=3
-        )
-    except Exception as e:  # pylint: disable=broad-except
-        log.debug("Failed to run Rope code assist: %s", e)
-        return []
-
     definitions = sorted_proposals(definitions)
     new_definitions = []
     for d in definitions:
