@@ -724,12 +724,12 @@ class PythonLSPServer(MethodDispatcher):
 
             return definitions
 
-    def m_text_document__definition(self, textDocument=None, position=None, **_kwargs):
-        # textDocument here is just a dict with a uri
+    def m_text_document__definition(self, textDocument=None, position=None, **
+        _kwargs):
         workspace = self._match_uri_to_workspace(textDocument["uri"])
-        document = workspace.get_document(textDocument["uri"])
+        document = workspace.get_maybe_document(textDocument["uri"])
         if isinstance(document, Cell):
-            return self._cell_document__definition(document, position, **_kwargs)
+            return self._cell_document__definition(document, position=position)
         return self.definitions(textDocument["uri"], position)
 
     def m_text_document__document_highlight(
