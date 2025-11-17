@@ -146,8 +146,6 @@ class Workspace:
 
     @contextmanager
     def temp_document(self, source, path=None):
-        if path is None:
-            path = self.root_path
         uri = uris.from_fs_path(os.path.join(path, str(uuid.uuid4())))
         try:
             self.put_document(uri, source)
@@ -306,7 +304,7 @@ class Workspace:
         if message:
             value["message"] = message
         if percentage:
-            value["percentage"] = percentage
+            pass
 
         self._endpoint.notify(
             self.M_PROGRESS,
@@ -434,14 +432,6 @@ class Document:
     def lines(self):
         return self.source.splitlines(True)
 
-    @property
-    @lock
-    def source(self):
-        if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
-        return self._source
-
     def update_config(self, settings):
         self._config.update((settings or {}).get("pylsp", {}))
 
@@ -465,8 +455,6 @@ class Document:
         if start_line == len(self.lines):
             self._source = self.source + text
             return
-
-        new = io.StringIO()
 
         # Iterate over the existing document until we hit the edit range,
         # at which point we write the new text, then loop until we hit
