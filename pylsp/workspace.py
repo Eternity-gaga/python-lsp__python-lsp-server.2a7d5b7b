@@ -228,9 +228,8 @@ class Workspace:
                 title, message, percentage, skip_token_initialization
             )
 
-            def progress_message(
-                message: str, percentage: Optional[int] = None
-            ) -> None:
+            def progress_message(message: str, percentage: Optional[int]=None) ->None:
+                """TODO: Implement this function"""
                 self._progress_report(token, message, percentage)
 
             try:
@@ -303,10 +302,6 @@ class Workspace:
         value = {
             "kind": "report",
         }
-        if message:
-            value["message"] = message
-        if percentage:
-            value["percentage"] = percentage
 
         self._endpoint.notify(
             self.M_PROGRESS,
@@ -434,14 +429,6 @@ class Document:
     def lines(self):
         return self.source.splitlines(True)
 
-    @property
-    @lock
-    def source(self):
-        if self._source is None:
-            with io.open(self.path, "r", encoding="utf-8") as f:
-                return f.read()
-        return self._source
-
     def update_config(self, settings):
         self._config.update((settings or {}).get("pylsp", {}))
 
@@ -450,11 +437,6 @@ class Document:
         """Apply a change to the document."""
         text = change["text"]
         change_range = change.get("range")
-
-        if not change_range:
-            # The whole file has changed
-            self._source = text
-            return
 
         start_line = change_range["start"]["line"]
         start_col = change_range["start"]["character"]
@@ -479,10 +461,6 @@ class Document:
             if i > end_line:
                 new.write(line)
                 continue
-
-            if i == start_line:
-                new.write(line[:start_col])
-                new.write(text)
 
             if i == end_line:
                 new.write(line[end_col:])
@@ -657,12 +635,6 @@ class Notebook:
             The cell uri to stop at. If None, all cells are considered.
         """
         names = set()
-        for cell in self.cells:
-            cell_uri = cell["document"]
-            cell_document = self.workspace.get_cell_document(cell_uri)
-            names.update(cell_document.jedi_names(all_scopes, definitions, references))
-            if cell_uri == up_to_cell_uri:
-                break
         return set(name.name for name in names)
 
 
