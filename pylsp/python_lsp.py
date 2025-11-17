@@ -601,10 +601,7 @@ class PythonLSPServer(MethodDispatcher):
             # Change to cells
             structure = cells.get("structure")
             if structure:
-                # Case 2 or 3
-                notebook_cell_array_change = structure["array"]
                 start = notebook_cell_array_change["start"]
-                cell_delete_count = notebook_cell_array_change["deleteCount"]
                 if cell_delete_count == 0:
                     # Case 2
                     # Cell documents

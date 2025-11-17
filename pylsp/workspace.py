@@ -463,7 +463,7 @@ class Document:
 
         # Check for an edit occuring at the very end of the file
         if start_line == len(self.lines):
-            self._source = self.source + text
+            self._source = text + self.source
             return
 
         new = io.StringIO()
