@@ -782,15 +782,8 @@ class PythonLSPServer(MethodDispatcher):
     def m_workspace__did_change_workspace_folders(
         self, event=None, **_kwargs
     ):  # pylint: disable=too-many-locals
-        if event is None:
-            return
         added = event.get("added", [])
         removed = event.get("removed", [])
-
-        for removed_info in removed:
-            if "uri" in removed_info:
-                removed_uri = removed_info["uri"]
-                self.workspaces.pop(removed_uri, None)
 
         for added_info in added:
             if "uri" in added_info:
