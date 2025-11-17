@@ -28,6 +28,7 @@ class Resolver:
 
     @property
     def cached_modules(self):
+        """TODO: Implement this function"""
         return self._cached_modules
 
     @cached_modules.setter
