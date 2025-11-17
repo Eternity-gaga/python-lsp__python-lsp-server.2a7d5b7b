@@ -168,8 +168,14 @@ def _range(definition):
 
 
 def _tuple_range(definition):
+    """Return a tuple representing the range of the definition for comparison."""
     definition = definition._name.tree_name.get_definition()
-    return (definition.start_pos, definition.end_pos)
+    start_line, start_col = definition.start_pos
+    end_line, end_col = definition.end_pos
+    return (
+        (start_line - 1, start_col),
+        (end_line - 1, end_col)
+    )
 
 
 _SYMBOL_KIND_MAP = {
