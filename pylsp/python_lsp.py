@@ -235,12 +235,8 @@ class PythonLSPServer(MethodDispatcher):
         self._shutdown = True
 
     def m_invalid_request_after_shutdown(self, **_kwargs):
-        return {
-            "error": {
-                "code": lsp.ErrorCodes.InvalidRequest,
-                "message": "Requests after shutdown are not valid",
-            }
-        }
+        """Handle invalid requests after server shutdown."""
+        log.warning("Received invalid request after shutdown, ignoring")
 
     def m_exit(self, **_kwargs):
         self._endpoint.shutdown()
@@ -544,25 +540,26 @@ class PythonLSPServer(MethodDispatcher):
     def m_completion_item__resolve(self, **completionItem):
         return self.completion_item_resolve(completionItem)
 
-    def m_notebook_document__did_open(
-        self, notebookDocument=None, cellTextDocuments=None, **_kwargs
-    ):
+    def m_notebook_document__did_open(self, notebookDocument=None,
+        cellTextDocuments=None, **_kwargs):
+        """Handle notebook document open event.
+    
+        Args:
+            notebookDocument: The notebook document that was opened
+            cellTextDocuments: List of cell text documents in the notebook
+        """
         workspace = self._match_uri_to_workspace(notebookDocument["uri"])
-        workspace.put_notebook_document(
-            notebookDocument["uri"],
-            notebookDocument["notebookType"],
-            cells=notebookDocument["cells"],
-            version=notebookDocument.get("version"),
-            metadata=notebookDocument.get("metadata"),
-        )
-        for cell in cellTextDocuments or []:
+        workspace.put_notebook_document(notebookDocument["uri"])
+    
+        for cell_document in cellTextDocuments or []:
             workspace.put_cell_document(
-                cell["uri"],
+                cell_document["uri"],
                 notebookDocument["uri"],
-                cell["languageId"],
-                cell["text"],
-                version=cell.get("version"),
+                cell_document["languageId"],
+                cell_document["text"],
+                cell_document.get("version")
             )
+    
         self.lint(notebookDocument["uri"], is_saved=True)
 
     def m_notebook_document__did_close(
@@ -601,10 +598,7 @@ class PythonLSPServer(MethodDispatcher):
             # Change to cells
             structure = cells.get("structure")
             if structure:
-                # Case 2 or 3
-                notebook_cell_array_change = structure["array"]
                 start = notebook_cell_array_change["start"]
-                cell_delete_count = notebook_cell_array_change["deleteCount"]
                 if cell_delete_count == 0:
                     # Case 2
                     # Cell documents
@@ -782,8 +776,6 @@ class PythonLSPServer(MethodDispatcher):
     def m_workspace__did_change_workspace_folders(
         self, event=None, **_kwargs
     ):  # pylint: disable=too-many-locals
-        if event is None:
-            return
         added = event.get("added", [])
         removed = event.get("removed", [])
 
